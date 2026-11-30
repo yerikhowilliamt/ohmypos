@@ -454,7 +454,7 @@ describe('Purchasing & Payables (e2e)', () => {
         where: { id: ayamId },
       });
       expect(material.currentStock.toFixed(4)).toBe('10.0000');
-      // DEBT-006 closed: the purchase now sets the live cost.
+      // The purchase sets the live cost (ADR-024, DEBT-006).
       expect(material.unitCost.toFixed(6)).toBe('4500.000000');
     });
 

@@ -58,7 +58,7 @@ export interface PaginatedSales {
   meta: { total: number; page: number; limit: number; totalPages: number };
 }
 
-/** Last sales for "Periksa transaksi terakhir"; fetched on demand only. Sends no branchId (see DEBT-080). */
+/** Last sales for "Periksa transaksi terakhir"; fetched on demand only. Sends no branchId, so `BranchScopeGuard` answers a KASIR with 403 (DEBT-080). */
 export function useRecentSales() {
   return useQuery({
     queryKey: POS_QUERY_KEYS.recentSales,

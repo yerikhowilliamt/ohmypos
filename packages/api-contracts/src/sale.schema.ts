@@ -103,7 +103,7 @@ export const SaleResponseSchema = z.object({
   grossMargin: MoneyString,
   soldAt: DateTimeString,
   items: z.array(SaleItemResponseSchema),
-  /** DEBT-010 — COMPLETED unless voided within the same-day window. */
+  /** `VOIDED` once the sale is reversed inside the void window (DEBT-010). */
   status: SaleStatusSchema,
   voidedAt: DateTimeString.nullable(),
   voidedByUserId: UuidString.nullable(),

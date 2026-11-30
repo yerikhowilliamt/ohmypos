@@ -98,8 +98,7 @@ export function ProfitLossView({
       setIsExporting(false);
     }
     // The range belongs in the deps: without it, changing the date range and
-    // exporting writes the PREVIOUS range into the filename (DEBT-025 again,
-    // one step further in).
+    // exporting writes the PREVIOUS range into the filename (DEBT-025).
   }, [data, filters.startDate, filters.endDate]);
 
   const chartData = React.useMemo(() => {

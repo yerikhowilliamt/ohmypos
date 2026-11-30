@@ -266,8 +266,8 @@
  * POS and shared routes never set `data-theme`, so this block never
  * applies there). Reuses the existing Obsidian surface family as its
  * base. Every value below was checked against WCAG 2.2 AA (4.5:1 text,
- * 3:1 non-text) for its dominant usage in this codebase — see
- * TASK-053 for the pairs and numbers. `--color-text-inverse`
+ * 3:1 non-text) for its dominant usage in this codebase; the
+ * pairs and numbers were measured in TASK-053. `--color-text-inverse`
  * is deliberately NOT overridden here: it's only used by the tooltip chip,
  * which stays a fixed dark surface in both themes.
  * ============================================================== */
