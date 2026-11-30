@@ -107,6 +107,18 @@
       "package": "sprintf-js",
       "reason": "Dev-only, via jest -> babel-plugin-istanbul -> js-yaml@3 -> argparse (api unit tests). No patched release published yet (fix needs 1.1.4; registry tops out at 1.1.3), so no override is possible.",
       "reviewDate": "2026-11-12"
+    },
+    {
+      "id": "GHSA-3g3m-2fjr-6pw4",
+      "package": "glob",
+      "reason": "Build- and test-time tooling only: jest and ts-jest (glob 10.x), @nestjs/cli and the Sentry bundler plugin under @sentry/nextjs (glob 13.x). Patterns come from repository config, never from request input, and none of these callers cancels a glob with an AbortSignal. The fix is glob 14, a major bump outside every parent's range.",
+      "reviewDate": "2026-12-30"
+    },
+    {
+      "id": "GHSA-g3hv-75wg-m249",
+      "package": "minimatch",
+      "reason": "Build- and test-time tooling only: jest, ts-jest, @nestjs/cli, typescript-eslint, eslint-config-next and the Sentry bundler plugin under @sentry/nextjs. Patterns come from repository config, never from request input. The fix is minimatch 11, a major bump outside every parent's range.",
+      "reviewDate": "2026-12-30"
     }
   ]
 }
