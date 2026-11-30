@@ -1586,6 +1586,7 @@ describe('Purchasing & Payables (e2e)', () => {
     const WINDOW_START = '2026-11-01T00:00:00.000Z';
     const WINDOW_END = '2026-11-30T23:59:59.999Z';
     const WINDOW = `startDate=${WINDOW_START}&endDate=${WINDOW_END}`;
+    const FIXTURE_NOTE = 'PP Test sortOrder fixture';
 
     beforeAll(async () => {
       // Three central PAID purchases, distinct on both sort keys at once:
@@ -1608,7 +1609,7 @@ describe('Purchasing & Payables (e2e)', () => {
             purchaseDate,
             paymentStatus: 'PAID',
             accountId: defaultAccountId,
-            note: 'PP Test sortOrder fixture',
+            note: FIXTURE_NOTE,
             items: [
               {
                 rawMaterialId: rawMaterialGulaId,
@@ -1630,7 +1631,11 @@ describe('Purchasing & Payables (e2e)', () => {
         .get(`/api/v1/supplier-purchases?${qs}`)
         .set('Cookie', owner.cookies)
         .expect(200);
-      return (res.body as { data: SupplierPurchaseResponse[] }).data;
+      // Earlier suites create purchases dated "now", which land inside the
+      // fixed window whenever the run date does. Keep only this block's rows.
+      return (res.body as { data: SupplierPurchaseResponse[] }).data.filter(
+        (p) => p.note === FIXTURE_NOTE,
+      );
     }
 
     it('Case 37: GET /supplier-purchases honours sortOrder on purchaseDate', async () => {
