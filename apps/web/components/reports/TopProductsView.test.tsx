@@ -78,10 +78,10 @@ describe('TopProductsView component', () => {
 });
 
 /**
- * Trap 3 (TASK-073). `useTopProducts` is called with `limit: 10` — that is the
- * DEFINITION of this report, not a pagination truncation. Handing this view an
- * `exportAll` prop would change what the file means, from "the ten best sellers"
- * to "the whole catalogue", while every other signal on screen still said top 10.
+ * `useTopProducts` is called with `limit: 10` — that is the DEFINITION of this
+ * report, not a pagination truncation. Handing this view an `exportAll` prop
+ * would change what the file means, from "the ten best sellers" to "the whole
+ * catalogue", while every other signal on screen still said top 10 (TASK-073).
  */
 describe('TopProductsView export stays the ranked set', () => {
   it('exports exactly the ranked rows it renders, with no page walk', async () => {

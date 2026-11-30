@@ -396,7 +396,8 @@ describe('Reports — Dashboard 3 (e2e)', () => {
    * FK-safe deletion order. Sale/SaleItem before ledger_entries (Sale →
    * LedgerEntry is Restrict), settlements before payables, purchase items
    * before purchases, everything before the branches and accounts they point
-   * at. This is the ERR-004 / ERR-005 / TASK-007 lesson applied ahead of time.
+   * at. Any other order is rejected by a `Restrict` foreign key, but only once
+   * the database holds seeded rows (ERR-004, ERR-005, TASK-007).
    */
   async function cleanup() {
     await prisma.saleItem.deleteMany({
