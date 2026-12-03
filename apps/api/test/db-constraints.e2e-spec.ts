@@ -108,11 +108,8 @@ describe('Database constraints outside schema.prisma (e2e)', () => {
   describe('composite tenant constraints (DEBT-063)', () => {
     it(`keeps all ${COMPOSITE_TENANT_FK_COUNT} composite (column, tenant_id) foreign keys`, async () => {
       const names = (await compositeTenantFks()).map((row) => row.conname);
-      // The names are in the failure message, so the missing one shows at once.
-      expect({ count: names.length, names }).toEqual({
-        count: COMPOSITE_TENANT_FK_COUNT,
-        names: expect.any(Array),
-      });
+      // toHaveLength prints the received names, so the missing one shows at once.
+      expect(names).toHaveLength(COMPOSITE_TENANT_FK_COUNT);
     });
 
     it(`keeps all ${COMPOSITE_TENANT_UNIQUE_COUNT} composite (id, tenant_id) uniques`, async () => {
@@ -126,10 +123,7 @@ describe('Database constraints outside schema.prisma (e2e)', () => {
                    AND a.attnum = ANY (c.conkey)) = ARRAY['id', 'tenant_id']
          ORDER BY c.conname`;
       const names = rows.map((row) => row.conname);
-      expect({ count: names.length, names }).toEqual({
-        count: COMPOSITE_TENANT_UNIQUE_COUNT,
-        names: expect.any(Array),
-      });
+      expect(names).toHaveLength(COMPOSITE_TENANT_UNIQUE_COUNT);
     });
 
     it('keeps every composite tenant foreign key DEFERRABLE INITIALLY DEFERRED', async () => {
