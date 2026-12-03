@@ -1172,6 +1172,60 @@ describe('Sales (e2e)', () => {
   });
 
   // ---------------------------------------------------------------------------
+  // System ledger entries belong to the flow that wrote them (DEBT-079)
+  // ---------------------------------------------------------------------------
+  describe('System ledger entries (DEBT-079)', () => {
+    const SYSTEM_ENTRY_DELETE_REFUSED =
+      'Catatan ini dibuat otomatis oleh sistem dari transaksi lain, jadi tidak bisa dihapus langsung di sini. Ubahlah transaksi asalnya.';
+
+    async function deleteEntryExpectingRefusal(entryId: string) {
+      const res = await request(app.getHttpServer())
+        .delete(`/api/v1/ledger-entries/${entryId}`)
+        .set('Cookie', owner.cookies);
+      expect(res.status).toBe(409);
+      expect((res.body as { message: string }).message).toBe(
+        SYSTEM_ENTRY_DELETE_REFUSED,
+      );
+      expect(
+        await prisma.ledgerEntry.findUnique({ where: { id: entryId } }),
+      ).not.toBeNull();
+    }
+
+    it('refuses to delete the ledger entry a sale wrote', async () => {
+      const created = await postSale(owner.cookies, {
+        branchId: branch1Id,
+        accountId,
+        soldAt: new Date().toISOString(),
+        items: [{ productId: pBaseId, quantity: '1' }],
+      });
+      expect(created.status).toBe(201);
+      const saleId = (created.body as SaleResponse).id;
+
+      const entry = await prisma.ledgerEntry.findFirstOrThrow({
+        where: { sourceType: 'SALE', sourceId: saleId },
+      });
+      await deleteEntryExpectingRefusal(entry.id);
+    });
+
+    it('refuses to delete the reversal entry a void wrote', async () => {
+      const created = await postSale(owner.cookies, {
+        branchId: branch1Id,
+        accountId,
+        soldAt: new Date().toISOString(),
+        items: [{ productId: pBaseId, quantity: '1' }],
+      });
+      expect(created.status).toBe(201);
+      const saleId = (created.body as SaleResponse).id;
+      expect((await voidSale(admin.cookies, saleId)).status).toBe(201);
+
+      const reversal = await prisma.ledgerEntry.findFirstOrThrow({
+        where: { sourceType: 'SALE_VOID', sourceId: saleId },
+      });
+      await deleteEntryExpectingRefusal(reversal.id);
+    });
+  });
+
+  // ---------------------------------------------------------------------------
   // 6. Integrity & the ProductInUse guard (decision 8)
   // ---------------------------------------------------------------------------
   describe('Integrity', () => {
