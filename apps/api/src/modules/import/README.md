@@ -10,7 +10,7 @@ This module parses a bank statement file and bulk-inserts its rows as `BankTrans
 | Endpoint | Accepts | Notes |
 |---|---|---|
 | `POST /import/:accountId?format=…` | CSV | A PDF uploaded here is rejected by file signature. Otherwise it would import zero rows and look like an empty statement |
-| `POST /import/pdf/:accountId?format=…&password=…` | PDF (max 5 MB) | A separate route, so the CSV contract stays unchanged and each route can reject the other's files |
+| `POST /import/pdf/:accountId?format=…&password=…` | PDF (max 4 MB) | A separate route, so the CSV contract stays unchanged and each route can reject the other's files |
 
 Role restrictions are set at controller level (`RoleGuard`).
 
@@ -37,7 +37,7 @@ Role restrictions are set at controller level (`RoleGuard`).
 `pdf-text.util.ts` extracts **positioned** text runs (`x`, `y` in PDF points, origin bottom-left, so **y grows upward**) with `pdfjs-dist` (legacy Node build).
 
 - PDFs are detected by the `%PDF-` file signature, never by mimetype: browsers send `application/octet-stream` for both CSV and PDF.
-- At most 100 pages. A 5 MB PDF can still hold thousands of pages, and parsing runs synchronously in the request thread.
+- At most 100 pages. A 4 MB PDF can still hold thousands of pages, and parsing runs synchronously in the request thread.
 - Password-protected, corrupt and non-PDF files each map to a distinct Indonesian 400 message.
 
 Both parsers read the table **by column x-position, not by line regex**. Bank statements are tables, and regexing a line whose columns were joined by a heuristic is unreliable. **The two layouts differ completely, so never share code between them.** Before changing any constant, re-derive the geometry against a real sample.

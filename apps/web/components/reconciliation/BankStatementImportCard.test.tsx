@@ -192,6 +192,64 @@ describe('BankStatementImportCard', () => {
     ).toBeDisabled();
   });
 
+  async function importCsvReturning(result: {
+    imported: number;
+    skipped: number;
+    total: number;
+  }) {
+    vi.mocked(apiModule.apiFetch).mockResolvedValue(result);
+    renderWithClient(<BankStatementImportCard accounts={accounts} />);
+    fireEvent.click(screen.getByLabelText(/akun bank/i));
+    fireEvent.click(
+      await screen.findByRole('option', { name: accounts[0].name }),
+    );
+    fireEvent.change(screen.getByTestId('import-file-input'), {
+      target: { files: [new File(['x'], 'bca.csv')] },
+    });
+    fireEvent.click(screen.getByRole('button', { name: /impor mutasi/i }));
+  }
+
+  it('warns instead of succeeding when nothing was read', async () => {
+    await importCsvReturning({ imported: 0, skipped: 0, total: 0 });
+
+    const warning = await screen.findByTestId('import-empty');
+    // Both readings must be named: a genuinely empty statement, or an unknown layout.
+    expect(warning).toHaveTextContent(/tidak punya mutasi/i);
+    expect(warning).toHaveTextContent(/tata letak/i);
+    expect(screen.queryByTestId('import-result')).not.toBeInTheDocument();
+  });
+
+  it('keeps the success alert for a non-empty import', async () => {
+    await importCsvReturning({ imported: 3, skipped: 1, total: 4 });
+
+    expect(await screen.findByTestId('import-result')).toHaveTextContent('3');
+    expect(screen.queryByTestId('import-empty')).not.toBeInTheDocument();
+  });
+
+  it('rejects a file over 4 MB before upload', async () => {
+    renderWithClient(<BankStatementImportCard accounts={accounts} />);
+    fireEvent.click(screen.getByLabelText(/akun bank/i));
+    fireEvent.click(
+      await screen.findByRole('option', { name: accounts[0].name }),
+    );
+    const input = screen.getByTestId('import-file-input');
+    const fourMb = 4 * 1024 * 1024;
+
+    fireEvent.change(input, {
+      target: { files: [new File([new Uint8Array(fourMb)], 'bca.csv')] },
+    });
+    expect(screen.queryByTestId('import-too-large')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /impor mutasi/i })).toBeEnabled();
+
+    fireEvent.change(input, {
+      target: { files: [new File([new Uint8Array(fourMb + 1)], 'bca.csv')] },
+    });
+    expect(screen.getByTestId('import-too-large')).toHaveTextContent('4 MB');
+    expect(
+      screen.getByRole('button', { name: /impor mutasi/i }),
+    ).toBeDisabled();
+  });
+
   it('requires an account before the import button becomes enabled', () => {
     renderWithClient(<BankStatementImportCard accounts={accounts} />);
 

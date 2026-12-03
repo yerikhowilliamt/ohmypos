@@ -34,9 +34,10 @@ export class BusinessProfileController {
 
   @Post('logo')
   @Roles('OWNER')
+  // DEBT-061: 4 MB keeps the multipart body under Vercel's 4.5 MB function payload cap.
   @UseInterceptors(
     FileInterceptor('file', {
-      limits: { fileSize: 5 * 1024 * 1024, files: 1 },
+      limits: { fileSize: 4 * 1024 * 1024, files: 1 },
       fileFilter: (_req, file, cb) => {
         if (['image/jpeg', 'image/png', 'image/webp'].includes(file.mimetype)) {
           cb(null, true);
