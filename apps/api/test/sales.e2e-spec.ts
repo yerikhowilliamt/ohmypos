@@ -1121,6 +1121,57 @@ describe('Sales (e2e)', () => {
       );
     });
 
+    it('returns what the sale consumed, at the cost it consumed it, even if the recipe and price changed before the void', async () => {
+      const material = await createMaterial(
+        'SL M-VoidRecipe',
+        'gr',
+        '100.00',
+        '100.0000',
+      );
+      const product = await createProduct('SL P-VoidRecipe', '10000.00');
+      await createRecipeItem(product.id, material.id, '2.0000');
+
+      const created = await postSale(owner.cookies, {
+        branchId: branch1Id,
+        accountId,
+        soldAt: new Date().toISOString(),
+        items: [{ productId: product.id, quantity: '1' }],
+      });
+      expect(created.status).toBe(201);
+      const saleId = (created.body as SaleResponse).id;
+
+      // Inside the 30-minute void window the owner edits the recipe and a
+      // purchase reprices the material.
+      await prisma.recipeItem.updateMany({
+        where: { productId: product.id },
+        data: { quantityUsed: '3.0000' },
+      });
+      await prisma.rawMaterial.update({
+        where: { id: material.id },
+        data: { unitCost: '250.00' },
+      });
+
+      const voided = await voidSale(admin.cookies, saleId);
+      expect(voided.status).toBe(201);
+
+      const after = await prisma.rawMaterial.findUniqueOrThrow({
+        where: { id: material.id },
+      });
+      expect(after.currentStock.toFixed(4)).toBe('100.0000');
+
+      // DEBT-078: the reversal is valued at the sale's own movement cost.
+      const reversal = await prisma.stockMovement.findFirstOrThrow({
+        where: {
+          referenceType: 'SALE',
+          referenceId: saleId,
+          direction: 'IN',
+          rawMaterialId: material.id,
+        },
+      });
+      expect(reversal.quantity.toFixed(4)).toBe('2.0000');
+      expect(reversal.unitCostAtMovement.toFixed(6)).toBe('100.000000');
+    });
+
     it('rejects voiding the same sale twice, including under a concurrent double-attempt', async () => {
       const created = await postSale(owner.cookies, {
         branchId: branch1Id,
