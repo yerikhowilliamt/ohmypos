@@ -1227,6 +1227,32 @@ describe('Purchasing & Payables (e2e)', () => {
         .expect(400);
     });
 
+    it('rejects a purchaseDate more than a day in the future (AU-5)', async () => {
+      const future = new Date(
+        Date.now() + 2 * 24 * 60 * 60 * 1000,
+      ).toISOString();
+      const res = await request(app.getHttpServer())
+        .post('/api/v1/supplier-purchases')
+        .set('Cookie', owner.cookies)
+        .send({
+          supplierId: supplierAId,
+          branchId: null,
+          purchaseDate: future,
+          paymentStatus: 'UNPAID',
+          items: [
+            {
+              rawMaterialId: rawMaterialGulaId,
+              purchaseQuantity: '1.0000',
+              lineTotal: '12000.00',
+            },
+          ],
+        });
+      expect(res.status).toBe(400);
+      expect(JSON.stringify(res.body)).toContain(
+        'Tanggal pembelian tidak boleh di masa depan',
+      );
+    });
+
     it('Case 22: PAID without accountId, or UNPAID with accountId is rejected with 400', async () => {
       // PAID without accountId
       await request(app.getHttpServer())

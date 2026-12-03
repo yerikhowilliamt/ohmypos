@@ -403,6 +403,11 @@ export function PurchaseEntryFormDialog({
                       />
                     )}
                   />
+                  {errors.purchaseDate && (
+                    <p role="alert" className="text-xs text-status-danger">
+                      {errors.purchaseDate.message}
+                    </p>
+                  )}
                 </div>
               </div>
 
