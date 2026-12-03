@@ -5,19 +5,25 @@ import request from 'supertest';
 import { App } from 'supertest/types';
 import { AppModule } from '../src/app.module';
 import { PostgresTriggerExceptionFilter } from '../src/common/filters/postgres-trigger-exception.filter';
-import { PrismaService } from '../src/common/prisma/prisma.service';
-import { tenantScopedPrisma } from './tenant-fixture';
+import {
+  PrismaService,
+  UnscopedPrismaService,
+} from '../src/common/prisma/prisma.service';
+import { tenantFixture } from './tenant-fixture';
 
 /** `PATCH /users/:id` validates the merged role/branch state, not only the fields sent. */
 describe('User & branch management — role/branch reassignment (e2e)', () => {
   let app: INestApplication<App>;
   let prisma: PrismaService;
+  let unscoped: UnscopedPrismaService;
 
   let branchA: string;
   let branchB: string;
 
   const password = 'TestPass123!';
   const owner = { email: 'ubm-owner@test.local', cookies: [] as string[] };
+  const OTHER_TENANT_SLUG = 'ubm-other-tenant';
+  const OTHER_TENANT_OWNER_EMAIL = 'ubm-other-owner@test.local';
 
   beforeAll(async () => {
     const moduleFixture: TestingModule = await Test.createTestingModule({
@@ -30,7 +36,7 @@ describe('User & branch management — role/branch reassignment (e2e)', () => {
     app.useGlobalFilters(new PostgresTriggerExceptionFilter());
     await app.init();
 
-    prisma = await tenantScopedPrisma(app);
+    ({ prisma, unscoped } = await tenantFixture(app));
     await cleanup();
 
     const [a, b] = await Promise.all([
@@ -71,6 +77,7 @@ describe('User & branch management — role/branch reassignment (e2e)', () => {
             'ubm-kasir@test.local',
             'ubm-admin@test.local',
             'ubm-reset-target@test.local',
+            'ubm-owner2@test.local',
           ],
         },
       },
@@ -78,6 +85,10 @@ describe('User & branch management — role/branch reassignment (e2e)', () => {
     await prisma.branch.deleteMany({
       where: { name: { in: ['UBM Branch A', 'UBM Branch B'] } },
     });
+    await unscoped.user.deleteMany({
+      where: { email: OTHER_TENANT_OWNER_EMAIL },
+    });
+    await unscoped.tenant.deleteMany({ where: { slug: OTHER_TENANT_SLUG } });
   }
 
   describe('reassigning a KASIR between branches', () => {
@@ -290,6 +301,88 @@ describe('User & branch management — role/branch reassignment (e2e)', () => {
         .expect(404);
 
       await prisma.user.delete({ where: { id: created.id } });
+    });
+  });
+
+  // Last: the final case deactivates `owner`, which ends its session.
+  describe('the last active OWNER (AU-4)', () => {
+    const LAST_OWNER_MESSAGE =
+      'Anda satu-satunya Owner yang masih aktif, jadi akun ini tidak bisa dinonaktifkan atau diturunkan perannya. Angkat Owner lain terlebih dahulu.';
+    let ownerId: string;
+
+    beforeAll(async () => {
+      ownerId = (
+        await prisma.user.findUniqueOrThrow({ where: { email: owner.email } })
+      ).id;
+
+      // An active OWNER of another tenant must not count as "another owner".
+      const bcrypt = await import('bcrypt');
+      const otherTenant = await unscoped.tenant.create({
+        data: { name: 'UBM Other Tenant', slug: OTHER_TENANT_SLUG },
+      });
+      await unscoped.user.create({
+        data: {
+          tenantId: otherTenant.id,
+          name: 'Other Tenant Owner',
+          email: OTHER_TENANT_OWNER_EMAIL,
+          passwordHash: await bcrypt.hash(password, 10),
+          role: 'OWNER',
+        },
+      });
+    });
+
+    it('starts as the only active OWNER of this tenant, with another tenant holding one too (precondition)', async () => {
+      expect(
+        await prisma.user.count({ where: { role: 'OWNER', isActive: true } }),
+      ).toBe(1);
+      expect(
+        await unscoped.user.count({ where: { role: 'OWNER', isActive: true } }),
+      ).toBeGreaterThan(1);
+    });
+
+    it('cannot demote themselves from the Users page', async () => {
+      const res = await request(app.getHttpServer())
+        .patch(`/api/v1/users/${ownerId}`)
+        .set('Cookie', owner.cookies)
+        .send({ role: 'ADMIN' })
+        .expect(400);
+      expect((res.body as { message: string }).message).toBe(
+        LAST_OWNER_MESSAGE,
+      );
+      const after = await prisma.user.findUniqueOrThrow({
+        where: { id: ownerId },
+      });
+      expect(after.role).toBe('OWNER');
+    });
+
+    it('cannot deactivate themselves from the Users page', async () => {
+      const res = await request(app.getHttpServer())
+        .patch(`/api/v1/users/${ownerId}/deactivate`)
+        .set('Cookie', owner.cookies)
+        .expect(400);
+      expect((res.body as { message: string }).message).toBe(
+        LAST_OWNER_MESSAGE,
+      );
+      const after = await prisma.user.findUniqueOrThrow({
+        where: { id: ownerId },
+      });
+      expect(after.isActive).toBe(true);
+    });
+
+    it('can step down once another active OWNER exists in the same tenant', async () => {
+      const bcrypt = await import('bcrypt');
+      await prisma.user.create({
+        data: {
+          name: 'Owner 2',
+          email: 'ubm-owner2@test.local',
+          passwordHash: await bcrypt.hash(password, 10),
+          role: 'OWNER',
+        },
+      });
+      await request(app.getHttpServer())
+        .patch(`/api/v1/users/${ownerId}/deactivate`)
+        .set('Cookie', owner.cookies)
+        .expect(200);
     });
   });
 });

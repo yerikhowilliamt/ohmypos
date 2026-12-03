@@ -34,7 +34,7 @@
 
 ## Self-service deactivation
 
-This is a soft deactivation only (`Sale.userId` is an audit trail, ERD §7). Unlike `UsersService.deactivate`, it needs one more guard: an `OWNER` deactivating *someone else* can never remove the last active `OWNER`, but deactivating *themselves* can. That case throws `LastActiveOwnerException`. Without it, nobody would be left to create or manage staff.
+This is a soft deactivation only (`Sale.userId` is an audit trail, ERD §7). Every path that can remove an active `OWNER` — this endpoint, and `UsersService.update` (role change) and `UsersService.deactivate` — calls `assertAnotherActiveOwner`, which locks the tenant's active `OWNER` rows and throws `LastActiveOwnerException` when only one is left. Without it, nobody would be left to create or manage staff.
 
 ## Profile photo (`ProfilePhotoService`, ADR-020)
 

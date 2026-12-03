@@ -22,7 +22,7 @@ import { adoptTenantScope } from '../../common/prisma/tenant-context';
 import { Prisma } from '../../generated/prisma/client';
 import type { JwtPayload } from '../../common/types/jwt-payload.interface';
 import { AttendanceService } from '../devices/attendance.service';
-import { LastActiveOwnerException } from './auth.exceptions';
+import { assertAnotherActiveOwner } from '../users/last-active-owner';
 import {
   ACCOUNT_DEACTIVATED,
   SERVER_MISCONFIGURED,
@@ -235,22 +235,16 @@ export class AuthService {
       throw new UnauthorizedException(SESSION_EXPIRED);
     }
 
-    if (user.role === 'OWNER') {
-      const activeOwnerCount = await this.prisma.user.count({
-        where: { role: 'OWNER', isActive: true },
+    await this.prisma.$transaction(async (tx) => {
+      if (user.role === 'OWNER') await assertAnotherActiveOwner(tx);
+      await tx.user.update({
+        where: { id: userId },
+        data: {
+          isActive: false,
+          refreshTokenHash: null,
+          tokenValidFrom: new Date(),
+        },
       });
-      if (activeOwnerCount <= 1) {
-        throw new LastActiveOwnerException();
-      }
-    }
-
-    await this.prisma.user.update({
-      where: { id: userId },
-      data: {
-        isActive: false,
-        refreshTokenHash: null,
-        tokenValidFrom: new Date(),
-      },
     });
 
     return { message: 'Account deactivated' };
