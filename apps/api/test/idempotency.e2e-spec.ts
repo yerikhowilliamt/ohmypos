@@ -9,6 +9,7 @@ import { PostgresTriggerExceptionFilter } from '../src/common/filters/postgres-t
 import { PrismaService } from '../src/common/prisma/prisma.service';
 import { tenantScopedPrisma } from './tenant-fixture';
 import { resetDatabase } from './reset-database';
+import { listenOnLoopback } from './listen-on-loopback';
 
 /**
  * TASK-085: E2E tests for idempotency keys across money-creating endpoints.
@@ -36,7 +37,7 @@ describe('Idempotency Keys (e2e)', () => {
     app.use(cookieParser());
     app.setGlobalPrefix('api/v1');
     app.useGlobalFilters(new PostgresTriggerExceptionFilter());
-    await app.init();
+    await listenOnLoopback(app);
 
     prisma = await tenantScopedPrisma(app);
     await resetDatabase(prisma);

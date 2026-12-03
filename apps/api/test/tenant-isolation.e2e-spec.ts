@@ -14,6 +14,7 @@ import {
 import { tenantBoundExtension } from '../src/common/prisma/tenant.extension';
 import { ReportsModule } from '../src/modules/reports/reports.module';
 import { resetDatabase } from './reset-database';
+import { listenOnLoopback } from './listen-on-loopback';
 
 /**
  * Tenant isolation from the outside, across the extension, the composite FKs and
@@ -66,7 +67,7 @@ describe('Tenant isolation (e2e)', () => {
     app.use(cookieParser());
     app.setGlobalPrefix('api/v1');
     app.useGlobalFilters(new PostgresTriggerExceptionFilter());
-    await app.init();
+    await listenOnLoopback(app);
 
     unscoped = app.get(UnscopedPrismaService);
     await resetDatabase(unscoped);

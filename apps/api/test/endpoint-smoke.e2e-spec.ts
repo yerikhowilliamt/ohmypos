@@ -9,6 +9,7 @@ import { PostgresTriggerExceptionFilter } from '../src/common/filters/postgres-t
 import { PrismaService } from '../src/common/prisma/prisma.service';
 import { tenantScopedPrisma } from './tenant-fixture';
 import { resetDatabase } from './reset-database';
+import { listenOnLoopback } from './listen-on-loopback';
 
 /**
  * TASK-099 / P0-5: response-time smoke for matching propose, profit-loss and inventory summary
@@ -31,7 +32,7 @@ describe('Endpoint Timing Smoke Test (e2e - TASK-099)', () => {
     app.use(cookieParser());
     app.setGlobalPrefix('api/v1');
     app.useGlobalFilters(new PostgresTriggerExceptionFilter());
-    await app.init();
+    await listenOnLoopback(app);
 
     prisma = await tenantScopedPrisma(app);
     await resetDatabase(prisma);

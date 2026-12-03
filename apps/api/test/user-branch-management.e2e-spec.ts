@@ -14,6 +14,7 @@ import { assertAnotherActiveOwner } from '../src/modules/users/last-active-owner
 import { runWithTenant } from '../src/common/prisma/tenant-context';
 import { tenantBoundExtension } from '../src/common/prisma/tenant.extension';
 import { tenantFixture } from './tenant-fixture';
+import { listenOnLoopback } from './listen-on-loopback';
 
 /** `PATCH /users/:id` validates the merged role/branch state, not only the fields sent. */
 describe('User & branch management — role/branch reassignment (e2e)', () => {
@@ -39,7 +40,7 @@ describe('User & branch management — role/branch reassignment (e2e)', () => {
     app.use(cookieParser());
     app.setGlobalPrefix('api/v1');
     app.useGlobalFilters(new PostgresTriggerExceptionFilter());
-    await app.init();
+    await listenOnLoopback(app);
 
     ({ prisma, unscoped } = await tenantFixture(app));
     await cleanup();

@@ -13,6 +13,7 @@ import { AppModule } from '../src/app.module';
 import { PostgresTriggerExceptionFilter } from '../src/common/filters/postgres-trigger-exception.filter';
 import { PrismaService } from '../src/common/prisma/prisma.service';
 import { tenantScopedPrisma } from './tenant-fixture';
+import { listenOnLoopback } from './listen-on-loopback';
 
 describe('Master Data (RawMaterial / Product / Recipe) (e2e)', () => {
   let app: INestApplication<App>;
@@ -32,7 +33,7 @@ describe('Master Data (RawMaterial / Product / Recipe) (e2e)', () => {
     app.use(cookieParser());
     app.setGlobalPrefix('api/v1');
     app.useGlobalFilters(new PostgresTriggerExceptionFilter());
-    await app.init();
+    await listenOnLoopback(app);
 
     prisma = await tenantScopedPrisma(app);
     await cleanup();

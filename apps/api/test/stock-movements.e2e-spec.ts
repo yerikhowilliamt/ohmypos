@@ -15,6 +15,7 @@ import { AppModule } from '../src/app.module';
 import { PostgresTriggerExceptionFilter } from '../src/common/filters/postgres-trigger-exception.filter';
 import { PrismaService } from '../src/common/prisma/prisma.service';
 import { tenantScopedPrisma } from './tenant-fixture';
+import { listenOnLoopback } from './listen-on-loopback';
 
 /** The whole fixture window. Every assertion below passes these two bounds. */
 const WINDOW_START = '2024-03-01T00:00:00.000Z';
@@ -154,7 +155,7 @@ describe('StockMovements read endpoint (e2e)', () => {
     app.use(cookieParser());
     app.setGlobalPrefix('api/v1');
     app.useGlobalFilters(new PostgresTriggerExceptionFilter());
-    await app.init();
+    await listenOnLoopback(app);
 
     prisma = await tenantScopedPrisma(app);
     await cleanup();

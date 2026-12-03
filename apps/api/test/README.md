@@ -12,6 +12,7 @@ Jest e2e suites against **real Postgres**, run with `pnpm --filter api test:e2e`
 ## Conventions
 
 - **Isolate by data, not by order.** Suites share one database, so each uses its own branches, materials, products or date windows (for example `stock-movements` uses March 2024 only, and `reports` filters every assertion to its own branches), and gives each scenario its own material/product pair so absolute stock assertions do not depend on test order.
+- **Bind every app with `listenOnLoopback(app)`** instead of `app.init()`. Left unbound, supertest listens on `::` per request, and another local process holding that port on 127.0.0.1 answers the test instead (DEBT-047). `harness` fails a suite that forgets.
 - **Assert ids, not names,** wherever a leak could return a lookalike row.
 - **Prefer `Promise.allSettled` for concurrent requests.** `Promise.all` abandons in-flight requests on the first rejection; their late writes then land after cleanup and orphan rows. Network-level rejections are asserted to be zero, like 5xx.
 - **Decimal assertions use literal scale strings** (`"4530.00"`), which catches `Prisma.Decimal.toJSON()` dropping the scale.
