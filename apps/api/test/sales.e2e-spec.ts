@@ -1172,6 +1172,61 @@ describe('Sales (e2e)', () => {
       expect(reversal.unitCostAtMovement.toFixed(6)).toBe('100.000000');
     });
 
+    it('returns a shared material in full and touches no new material, even after the recipe was swapped (BSA-TASK-149-02)', async () => {
+      const shared = await createMaterial(
+        'SL M-VoidShared',
+        'gr',
+        '10.00',
+        '100.0000',
+      );
+      const other = await createMaterial(
+        'SL M-VoidOther',
+        'gr',
+        '10.00',
+        '100.0000',
+      );
+      const added = await createMaterial(
+        'SL M-VoidAdded',
+        'gr',
+        '10.00',
+        '100.0000',
+      );
+      const p1 = await createProduct('SL P-VoidSwap1', '10000.00');
+      const p2 = await createProduct('SL P-VoidSwap2', '10000.00');
+      await createRecipeItem(p1.id, shared.id, '2.0000');
+      await createRecipeItem(p1.id, other.id, '1.0000');
+      await createRecipeItem(p2.id, shared.id, '1.0000');
+
+      const created = await postSale(owner.cookies, {
+        branchId: branch1Id,
+        accountId,
+        soldAt: new Date().toISOString(),
+        items: [
+          { productId: p1.id, quantity: '1' },
+          { productId: p2.id, quantity: '1' },
+        ],
+      });
+      expect(created.status).toBe(201);
+
+      // P1's recipe is replaced outright: both old materials out, a new one in.
+      await prisma.recipeItem.deleteMany({ where: { productId: p1.id } });
+      await createRecipeItem(p1.id, added.id, '5.0000');
+
+      const voided = await voidSale(
+        admin.cookies,
+        (created.body as SaleResponse).id,
+      );
+      expect(voided.status).toBe(201);
+
+      const stock = async (id: string) =>
+        (
+          await prisma.rawMaterial.findUniqueOrThrow({ where: { id } })
+        ).currentStock.toFixed(4);
+      expect(await stock(shared.id)).toBe('100.0000');
+      expect(await stock(other.id)).toBe('100.0000');
+      expect(await stock(added.id)).toBe('100.0000');
+    });
+
     it('rejects voiding the same sale twice, including under a concurrent double-attempt', async () => {
       const created = await postSale(owner.cookies, {
         branchId: branch1Id,
