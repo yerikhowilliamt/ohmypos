@@ -54,7 +54,8 @@ function AccordionContent({
   children,
   ...props
 }: React.ComponentProps<typeof AccordionPrimitive.Content>) {
-  // No transition: no accordion keyframes or animation plugin exist in this repo.
+  // DEBT-041: open/close animation lives in globals.css (`accordion-down/up`,
+  // keyed on `data-slot` + `data-state`). Keep `data-slot` and `overflow-hidden`.
   return (
     <AccordionPrimitive.Content
       data-slot="accordion-content"
