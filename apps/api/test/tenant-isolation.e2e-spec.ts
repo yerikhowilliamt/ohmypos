@@ -1,4 +1,5 @@
-import { INestApplication } from '@nestjs/common';
+import { INestApplication, Type } from '@nestjs/common';
+import { METHOD_METADATA, PATH_METADATA } from '@nestjs/common/constants';
 import { Test, TestingModule } from '@nestjs/testing';
 import * as bcrypt from 'bcrypt';
 import cookieParser from 'cookie-parser';
@@ -11,6 +12,7 @@ import {
   UnscopedPrismaService,
 } from '../src/common/prisma/prisma.service';
 import { tenantBoundExtension } from '../src/common/prisma/tenant.extension';
+import { ReportsModule } from '../src/modules/reports/reports.module';
 import { resetDatabase } from './reset-database';
 
 /**
@@ -38,7 +40,14 @@ interface TenantWorld {
   ledgerEntryId: string;
   /** The INFLOW amount, different per tenant so a report leak changes the sum. */
   inflow: string;
+  /** Revenue of the tenant's one sale (DEBT-064), different per tenant like `inflow`. */
+  saleTotal: string;
+  /** COGS of that sale = hppAtSale × quantity, also different per tenant. */
+  saleCogs: string;
 }
+
+/** Sell price of the one product, equal in both tenants; only quantity and HPP differ. */
+const UNIT_PRICE = 18000;
 
 describe('Tenant isolation (e2e)', () => {
   let app: INestApplication<App>;
@@ -61,8 +70,10 @@ describe('Tenant isolation (e2e)', () => {
     await resetDatabase(unscoped);
     await deleteIsolationTenants();
 
-    a = await buildWorld('iso-a', '100000.00');
-    b = await buildWorld('iso-b', '250000.00');
+    // Every figure differs per tenant on purpose: a dropped predicate must show
+    // up as a WRONG NUMBER, not as an extra row.
+    a = await buildWorld('iso-a', '100000.00', { qty: 2, hpp: '5000.00' });
+    b = await buildWorld('iso-b', '250000.00', { qty: 5, hpp: '7000.00' });
   });
 
   afterAll(async () => {
@@ -91,6 +102,7 @@ describe('Tenant isolation (e2e)', () => {
   async function buildWorld(
     slug: string,
     inflow: string,
+    sale: { qty: number; hpp: string },
   ): Promise<TenantWorld> {
     const tenant = await unscoped.tenant.create({
       data: { name: `Bisnis ${slug}`, slug },
@@ -154,6 +166,53 @@ describe('Tenant isolation (e2e)', () => {
       },
     });
 
+    // product-profit and top-products read `sale_items`, which a bare ledger
+    // entry never touches. The sale is written through the scoped client, not
+    // POST /sales: what is under test is the raw SQL in reports.service.ts, and
+    // `hppAtSale` written here is the COGS expected, not one recomputed here.
+    // Order as in sales.service.ts: entry, then sale, then the entry's sourceId.
+    const saleTotal = (UNIT_PRICE * sale.qty).toFixed(2);
+    const saleCogs = (Number(sale.hpp) * sale.qty).toFixed(2);
+    const soldAt = new Date('2026-08-16T03:00:00.000Z');
+    const saleEntry = await prisma.ledgerEntry.create({
+      data: {
+        accountId: account.id,
+        categoryId: category.id,
+        branchId: branch.id,
+        entryDate: soldAt,
+        amount: saleTotal,
+        type: 'INFLOW',
+        sourceType: 'SALE',
+        sourceId: null,
+        note: `Penjualan ${slug}`,
+      },
+    });
+    const saleRow = await prisma.sale.create({
+      data: {
+        branchId: branch.id,
+        accountId: account.id,
+        userId: owner.id,
+        ledgerEntryId: saleEntry.id,
+        totalAmount: saleTotal,
+        soldAt,
+        items: {
+          create: [
+            {
+              productId: product.id,
+              quantity: String(sale.qty),
+              unitPriceAtSale: String(UNIT_PRICE),
+              hppAtSale: sale.hpp,
+              lineTotal: saleTotal,
+            },
+          ],
+        },
+      },
+    });
+    await prisma.ledgerEntry.update({
+      where: { id: saleEntry.id },
+      data: { sourceId: saleRow.id },
+    });
+
     const res = await request(app.getHttpServer())
       .post('/api/v1/auth/login')
       .send({ email: owner.email, password: PASSWORD })
@@ -174,6 +233,8 @@ describe('Tenant isolation (e2e)', () => {
       productId: product.id,
       ledgerEntryId: ledgerEntry.id,
       inflow,
+      saleTotal,
+      saleCogs,
     };
   }
 
@@ -463,8 +524,10 @@ describe('Tenant isolation (e2e)', () => {
         (total, day) => total + Number(day.income),
         0,
       );
-      expect(sum).toBe(Number(a.inflow));
-      expect(Number(body.total)).toBe(Number(a.inflow));
+      // Two INFLOWs in range: the manual income and the sale.
+      const expected = Number(a.inflow) + Number(a.saleTotal);
+      expect(sum).toBe(expected);
+      expect(Number(body.total)).toBe(expected);
     });
 
     it('cash-balance counts only the caller’s accounts', async () => {
@@ -492,7 +555,112 @@ describe('Tenant isolation (e2e)', () => {
       const ids = body.rows.map((row) => row.accountId);
       expect(ids).toContain(a.accountId);
       expect(ids).not.toContain(b.accountId);
-      expect(Number(body.total)).toBe(Number(a.inflow));
+      expect(Number(body.total)).toBe(Number(a.inflow) + Number(a.saleTotal));
+    });
+
+    it('product-profit counts only the caller’s sale lines', async () => {
+      const [resA, resB] = await Promise.all([
+        request(app.getHttpServer())
+          .get(`/api/v1/reports/product-profit?${RANGE}`)
+          .set('Cookie', a.cookies)
+          .expect(200),
+        request(app.getHttpServer())
+          .get(`/api/v1/reports/product-profit?${RANGE}`)
+          .set('Cookie', b.cookies)
+          .expect(200),
+      ]);
+
+      type Row = { productId: string; revenue: string; cogs: string };
+      const rowsA = readBody<{ rows: Row[] }>(resA).rows;
+      const rowsB = readBody<{ rows: Row[] }>(resB).rows;
+
+      // Both products share a name, so ids and amounts are compared.
+      expect(rowsA.map((row) => row.productId)).toEqual([a.productId]);
+      expect(rowsB.map((row) => row.productId)).toEqual([b.productId]);
+      expect(Number(rowsA[0].revenue)).toBe(Number(a.saleTotal));
+      expect(Number(rowsA[0].cogs)).toBe(Number(a.saleCogs));
+      expect(Number(rowsB[0].revenue)).toBe(Number(b.saleTotal));
+      expect(Number(rowsB[0].cogs)).toBe(Number(b.saleCogs));
+    });
+
+    it('top-products counts only the caller’s sale lines', async () => {
+      // limit=10 exceeds the product count, so a leak shows as a second row
+      // instead of being cut off by LIMIT.
+      const res = await request(app.getHttpServer())
+        .get(`/api/v1/reports/top-products?${RANGE}&rankBy=revenue&limit=10`)
+        .set('Cookie', a.cookies)
+        .expect(200);
+
+      type Row = { productId: string; revenue: string; cogs: string };
+      const rows = readBody<{ rows: Row[] }>(res).rows;
+      expect(rows.map((row) => row.productId)).toEqual([a.productId]);
+      expect(Number(rows[0].revenue)).toBe(Number(a.saleTotal));
+      expect(Number(rows[0].cogs)).toBe(Number(a.saleCogs));
+    });
+
+    it('profit-loss reports the caller’s own sales revenue and COGS', async () => {
+      // profitLoss() runs two scoped queries (ledger_entries and sale_items);
+      // otherIncome above only covers the first, this covers both sale sides.
+      const res = await request(app.getHttpServer())
+        .get(`/api/v1/reports/profit-loss?${RANGE}`)
+        .set('Cookie', a.cookies)
+        .expect(200);
+
+      const body = readBody<{ salesRevenue: string; cogs: string }>(res);
+      expect(Number(body.salesRevenue)).toBe(Number(a.saleTotal));
+      expect(Number(body.cogs)).toBe(Number(a.saleCogs));
+    });
+
+    /**
+     * Guards the NEXT report. Every report query is raw SQL the tenant extension
+     * cannot see, so a new route that forgets its predicate returns wrong
+     * numbers, not an error. Routes come from `ReportsModule` metadata (as in
+     * platform.e2e-spec.ts), so a new handler cannot slip past this list.
+     */
+    const COVERED_REPORT_PATHS = [
+      'profit-loss',
+      'product-profit',
+      'income-by-payment-method',
+      'top-products',
+      'daily-income',
+      'cash-balance',
+    ];
+
+    it('has a tenant assertion for every route on ReportsController', () => {
+      const controllers =
+        (Reflect.getMetadata('controllers', ReportsModule) as
+          Type<object>[] | undefined) ?? [];
+      expect(controllers.length).toBeGreaterThan(0);
+
+      const routed: string[] = [];
+      for (const controller of controllers) {
+        const proto = controller.prototype as Record<string, unknown>;
+        for (const key of Object.getOwnPropertyNames(proto)) {
+          const handler = proto[key];
+          if (key === 'constructor' || typeof handler !== 'function') continue;
+          const path = Reflect.getMetadata(PATH_METADATA, handler) as
+            string | undefined;
+          // Any HTTP method: a POST report would be raw SQL too.
+          if (path === undefined) continue;
+          if (Reflect.getMetadata(METHOD_METADATA, handler) === undefined) {
+            continue;
+          }
+          routed.push(path);
+        }
+      }
+
+      // Red here means a new report route: write its two-tenant assertion in
+      // this describe block (different numbers per tenant), THEN list it.
+      const uncovered = routed.filter(
+        (path) => !COVERED_REPORT_PATHS.includes(path),
+      );
+      expect({ uncovered }).toEqual({ uncovered: [] });
+
+      // A listed path with no route is a dead assertion posing as coverage.
+      const stale = COVERED_REPORT_PATHS.filter(
+        (path) => !routed.includes(path),
+      );
+      expect({ stale }).toEqual({ stale: [] });
     });
   });
 
