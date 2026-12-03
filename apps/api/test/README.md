@@ -30,4 +30,4 @@ Jest e2e suites against **real Postgres**, run with `pnpm --filter api test:e2e`
 | `platform` | Platform console; the first block enumerates every route from `PlatformModule`'s controllers and requires 401 without a session (DEBT-066) | The enumeration comes from module metadata, so a new route cannot be missed |
 | `sales`, `purchasing-payables`, `reports`, `master-data` | Each module's full flow, RBAC, rollback and decimal scale | — |
 | `idempotency` | Replays and concurrent duplicate keys on sales and purchases | — |
-| `volume-smoke` | Report timing against the `_volume` database (`prisma/seed-volume.ts`) | — |
+| `endpoint-smoke` | Matching propose, profit-loss and inventory summary answer within a time budget on a small fixture (500 ledger entries, 20 bank transactions) in `ohmypos_e2e` | Not a volume or load test: nothing automated runs against `ohmypos_volume` yet (DEBT-073) |
