@@ -866,6 +866,28 @@ describe('Sales (e2e)', () => {
       expect(res.status).toBe(403);
     });
 
+    // The POS "Periksa transaksi terakhir" query, as `useRecentSales` sends it.
+    it('Case 19b: KASIR recent-sales check naming their own branch succeeds', async () => {
+      const res = await request(app.getHttpServer())
+        .get(`/api/v1/sales?limit=5&sortBy=soldAt&page=1&branchId=${branch1Id}`)
+        .set('Cookie', kasir1.cookies);
+      expect(res.status).toBe(200);
+      const branchIds = (res.body as { data: SaleResponse[] }).data.map(
+        (s) => s.branchId,
+      );
+      expect(branchIds.every((id) => id === branch1Id)).toBe(true);
+    });
+
+    it('Case 19c: KASIR recent-sales check without branchId is rejected by the guard (403)', async () => {
+      const res = await request(app.getHttpServer())
+        .get('/api/v1/sales?limit=5&sortBy=soldAt&page=1')
+        .set('Cookie', kasir1.cookies);
+      expect(res.status).toBe(403);
+      expect((res.body as { message: string }).message).toContain(
+        'Cabang wajib disertakan',
+      );
+    });
+
     it('Case 19: KASIR listing sales sees only their own branch', async () => {
       const branch2Sale = await postSale(owner.cookies, {
         branchId: branch2Id,
