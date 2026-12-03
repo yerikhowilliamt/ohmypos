@@ -21,6 +21,7 @@
 - **Email is globally unique** across tenants (ADR-025 Decision 6): `EmailAlreadyRegisteredException`.
 - **`tokenValidFrom` is written from the application clock**, not the column default. `JwtAuthGuard` compares it with the JWT `iat` issued by Node, and mixing the two clocks is what forced Kasync's skew tolerance.
 - **Deactivation is never a delete.** `Sale.userId` is an audit trail that must survive a staff member leaving. Deactivation bumps `tokenValidFrom`, ending the user's sessions immediately.
+- **The last active `OWNER` stays.** Demoting or deactivating an active `OWNER` goes through `assertAnotherActiveOwner` (`last-active-owner.ts`), which locks the tenant's active `OWNER` rows and throws `LastActiveOwnerException` (400) when only one is left. Self-deactivation (`PATCH /auth/deactivate`) uses the same check.
 - Responses never include `passwordHash` or `refreshTokenHash` (Playbook §9).
 
 ## Password reset by the OWNER (TASK-130)

@@ -29,7 +29,7 @@ A fourth issue surfaced during implementation and is not in the handoff: **a per
 - (−) **Breaking API change.** `POST /supplier-purchases` no longer accepts `quantity`/`unitCost` per line. API and web must ship together; any external caller breaks.
 - (−) `RawMaterial` now has two unit columns, and a reader who skips the doc comments could confuse them. Mitigated by explicit `///` comments, distinct UI labels ("Satuan Stok / Resep" vs "Satuan Beli"), and the base-unit lock.
 - (−) One extra indexed query per material per purchase for the latest-cost lookup. Acceptable at v1 volume; it uses indexes that already exist.
-- (−) Correcting a genuinely wrong base unit now requires creating a new material — see DEBT-062.
+- (−) Correcting a genuinely wrong base unit now requires creating a new material — see DEBT-077.
 
 **Alternatives considered:**
 - *A `RawMaterialPurchaseUnit` child table with an active row plus history*: rejected — it builds the schema for multiple simultaneous package variants, which the business explicitly declined for v1, and adds an "exactly one active row" invariant Postgres can only express with a partial unique index, plus a join on every raw-material read.
@@ -38,6 +38,6 @@ A fourth issue surfaced during implementation and is not in the handoff: **a per
 - *Compare the new purchase's date against a stored `lastPurchaseDate` column*: rejected — it needs a new column and is wrong the moment a purchase is deleted or a line edited. Recomputing the winner from table state is self-healing by construction.
 - *Keep unit costs at `Decimal(18,2)`*: rejected once measured — see Context, item 4.
 - *Store the normalized cost as a `(total, quantity)` pair and divide at HPP time*: exact, but it restructures every cost read (HPP calculator, sale snapshot, reports, inventory) to remove a rounding error that six decimals already reduces below one micro-rupiah per unit.
-- *Allow the base unit to change via a conversion migration that re-scales every dependent quantity*: rejected for v1 — it mutates `StockMovement` rows, which are append-only by design (ERD §3). Recorded as DEBT-062.
+- *Allow the base unit to change via a conversion migration that re-scales every dependent quantity*: rejected for v1 — it mutates `StockMovement` rows, which are append-only by design (ERD §3). Recorded as DEBT-077.
 - *Waste as a global percentage, or per recipe ingredient*: rejected — the reference spreadsheet applies it per product, after the recipe total.
 - *Waste also increasing physical stock deduction*: rejected — the spreadsheet applies the percentage to cost only, and inflating consumption would make stock-outs disagree with the physical count.

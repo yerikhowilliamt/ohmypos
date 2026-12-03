@@ -8,7 +8,6 @@ import {
 } from '@tanstack/react-query';
 import type {
   AccountResponse,
-  BranchResponse,
   CategoryResponse,
   CreateCategory,
   CreateLedgerEntry,
@@ -39,7 +38,6 @@ export const EXPENSES_QUERY_KEYS = {
   ledgerEntries: ['ledger-entries'] as const,
   categories: ['categories'] as const,
   accounts: ['accounts'] as const,
-  branches: ['branches'] as const,
   suppliers: ['suppliers'] as const,
   supplierPurchases: ['supplier-purchases'] as const,
   payables: ['payables'] as const,
@@ -106,13 +104,6 @@ export function useAccounts() {
   return useQuery({
     queryKey: EXPENSES_QUERY_KEYS.accounts,
     queryFn: () => apiFetch<AccountResponse[]>('/accounts'),
-  });
-}
-
-export function useBranches() {
-  return useQuery({
-    queryKey: EXPENSES_QUERY_KEYS.branches,
-    queryFn: () => apiFetch<BranchResponse[]>('/branches'),
   });
 }
 

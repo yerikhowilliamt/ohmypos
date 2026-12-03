@@ -3,7 +3,7 @@
 import * as React from 'react';
 import { useSearchParams, useRouter, usePathname } from 'next/navigation';
 import { BarChart3 } from 'lucide-react';
-import { useBranches } from '@/hooks/useExpenses';
+import { useBranches } from '@/hooks/useBranches';
 import {
   useDailyIncome,
   useIncomeByPaymentMethod,

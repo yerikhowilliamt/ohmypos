@@ -15,6 +15,8 @@ export default defineConfig({
     // Radix dialogs/popovers in jsdom are slow; 5s default flakes under
     // turbo's parallel lint/typecheck/build CPU load.
     testTimeout: 15000,
+    // Under turbo, api's jest, tsc and eslint share the CPU; a full worker pool made tests ~4x slower (DEBT-081).
+    maxWorkers: '50%',
     coverage: {
       provider: 'v8',
       thresholds: {

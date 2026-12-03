@@ -46,10 +46,10 @@ import {
 import { useRawMaterials } from '@/hooks/useMasterData';
 import {
   useAccounts,
-  useBranches,
   useCreateSupplierPurchase,
   useSuppliers,
 } from '@/hooks/useExpenses';
+import { useBranches } from '@/hooks/useBranches';
 import { SupplierQuickCreateDialog } from './SupplierQuickCreateDialog';
 import { ScopeHint } from '@/components/branches/ScopeHint';
 
@@ -403,6 +403,11 @@ export function PurchaseEntryFormDialog({
                       />
                     )}
                   />
+                  {errors.purchaseDate && (
+                    <p role="alert" className="text-xs text-status-danger">
+                      {errors.purchaseDate.message}
+                    </p>
+                  )}
                 </div>
               </div>
 

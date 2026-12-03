@@ -15,6 +15,7 @@ import { tenantBoundExtension } from '../src/common/prisma/tenant.extension';
 import { PlatformModule } from '../src/modules/platform/platform.module';
 import { tenantFixture } from './tenant-fixture';
 import { resetDatabase } from './reset-database';
+import { listenOnLoopback } from './listen-on-loopback';
 
 /**
  * Platform console. The first block enumerates every route from
@@ -45,7 +46,7 @@ describe('Platform console (e2e)', () => {
     app.use(cookieParser());
     app.setGlobalPrefix('api/v1');
     app.useGlobalFilters(new PostgresTriggerExceptionFilter());
-    await app.init();
+    await listenOnLoopback(app);
 
     const fixture = await tenantFixture(app);
     unscoped = fixture.unscoped;

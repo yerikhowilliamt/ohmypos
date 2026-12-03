@@ -32,7 +32,11 @@ export const CreateSupplierPurchaseSchema = z
     supplierId: UuidString,
     /** Required key; `null` means a central purchase (ADR-004). */
     branchId: UuidString.nullable(),
-    purchaseDate: DateTimeString,
+    /** At most one day ahead: the form sends a calendar date, read as UTC midnight (WIB is +7). */
+    purchaseDate: DateTimeString.refine(
+      (v) => new Date(v).getTime() <= Date.now() + 24 * 60 * 60 * 1000,
+      'Tanggal pembelian tidak boleh di masa depan',
+    ),
     paymentStatus: PurchasePaymentStatusInput,
     /** The account the money left, when paymentStatus = PAID. Forbidden otherwise. */
     accountId: UuidString.optional(),

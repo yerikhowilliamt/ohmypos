@@ -9,11 +9,14 @@ import { PostgresTriggerExceptionFilter } from '../src/common/filters/postgres-t
 import { PrismaService } from '../src/common/prisma/prisma.service';
 import { tenantScopedPrisma } from './tenant-fixture';
 import { resetDatabase } from './reset-database';
+import { listenOnLoopback } from './listen-on-loopback';
 
 /**
- * TASK-099 / P0-5: Load & volume benchmark on proposed matches, reports, and inventory summary.
+ * TASK-099 / P0-5: response-time smoke for matching propose, profit-loss and inventory summary
+ * on a small fixture (500 ledger entries, 20 bank transactions) in the ordinary e2e database.
+ * Not a volume or load test: nothing automated runs at volume yet (DEBT-073).
  */
-describe('Load & Volume Smoke Test (e2e - TASK-099)', () => {
+describe('Endpoint Timing Smoke Test (e2e - TASK-099)', () => {
   let app: INestApplication<App>;
   let prisma: PrismaService;
   let ownerCookies: string[];
@@ -29,7 +32,7 @@ describe('Load & Volume Smoke Test (e2e - TASK-099)', () => {
     app.use(cookieParser());
     app.setGlobalPrefix('api/v1');
     app.useGlobalFilters(new PostgresTriggerExceptionFilter());
-    await app.init();
+    await listenOnLoopback(app);
 
     prisma = await tenantScopedPrisma(app);
     await resetDatabase(prisma);

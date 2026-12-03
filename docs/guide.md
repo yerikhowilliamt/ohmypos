@@ -102,7 +102,8 @@ Same baseline as Kasync: `pnpm audit` run in CI, dependency updates reviewed bef
 1. Install (pnpm, cached).
 2. `turbo run lint typecheck test build` across the whole repo.
 3. `pnpm audit`.
-4. On merge to main: build and push `web` and `api` images.
+4. `pnpm check:constraints`: fails when a migration drops an ADR-025 composite tenant constraint that is not on its allowlist (DEBT-063). The `e2e` job checks the live schema in `db-constraints.e2e-spec.ts`.
+5. On merge to main: build and push `web` and `api` images.
 
 ## 15. Definition of Done
 

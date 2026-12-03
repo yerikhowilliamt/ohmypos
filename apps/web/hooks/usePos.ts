@@ -16,7 +16,8 @@ import { MASTER_DATA_QUERY_KEYS } from '@/hooks/useMasterData';
 
 export const POS_QUERY_KEYS = {
   paymentMethods: ['accounts', 'payment-methods'] as const,
-  recentSales: ['sales', 'recent'] as const,
+  recentSales: (branchId: string | null) =>
+    ['sales', 'recent', branchId] as const,
   salesList: (params?: Record<string, unknown>) =>
     ['sales', 'list', params] as const,
 };
@@ -58,12 +59,18 @@ export interface PaginatedSales {
   meta: { total: number; page: number; limit: number; totalPages: number };
 }
 
-/** Last sales for "Periksa transaksi terakhir"; fetched on demand only. Sends no branchId, so `BranchScopeGuard` answers a KASIR with 403 (DEBT-080). */
-export function useRecentSales() {
+/**
+ * Last sales of one branch for "Periksa transaksi terakhir"; fetched on demand only.
+ * `branchId` is required for a KASIR: `BranchScopeGuard` answers 403 without it.
+ * `refetch()` ignores `enabled: false`, so the caller must not call it while `branchId` is null.
+ */
+export function useRecentSales(branchId: string | null) {
   return useQuery({
-    queryKey: POS_QUERY_KEYS.recentSales,
+    queryKey: POS_QUERY_KEYS.recentSales(branchId),
     queryFn: () =>
-      apiFetch<PaginatedSales>('/sales?limit=5&sortBy=soldAt&page=1'),
+      apiFetch<PaginatedSales>(
+        `/sales?limit=5&sortBy=soldAt&page=1&branchId=${branchId}`,
+      ),
     enabled: false,
     gcTime: 0,
   });

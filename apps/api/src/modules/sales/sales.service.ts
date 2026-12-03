@@ -376,14 +376,7 @@ export class SalesService {
   async void(id: string, userId: string) {
     return this.prisma.$transaction(
       async (tx) => {
-        const target = await tx.sale.findUnique({
-          where: { id },
-          include: {
-            items: {
-              include: { product: { include: { recipeItems: true } } },
-            },
-          },
-        });
+        const target = await tx.sale.findUnique({ where: { id } });
         if (!target) {
           throw new NotFoundException(
             'Transaksi penjualan tidak ditemukan. Mungkin sudah dihapus — muat ulang halaman.',
@@ -406,31 +399,24 @@ export class SalesService {
           throw new SaleVoidWindowExpiredException(VOID_WINDOW_MINUTES);
         }
 
-        const requirements = aggregateStockRequirements(
-          target.items.map((item) => ({
-            quantity: item.quantity,
-            recipeItems: item.product.recipeItems.map((ri) => ({
-              rawMaterialId: ri.rawMaterialId,
-              quantityUsed: ri.quantityUsed,
-            })),
-          })),
-        );
-        const lockedMaterials = await tx.rawMaterial.findMany({
+        // Reverse what the sale actually took, not the recipe as it is now.
+        const saleOutMovements = await tx.stockMovement.findMany({
           where: {
-            id: { in: requirements.map((r) => r.rawMaterialId) },
+            referenceType: 'SALE',
+            referenceId: sale.id,
+            direction: 'OUT',
           },
         });
-        const materialById = new Map(lockedMaterials.map((m) => [m.id, m]));
 
         await this.stockMovementsService.applyInbound(tx, {
           branchId: sale.branchId,
           referenceType: 'SALE',
           referenceId: sale.id,
           movementDate: new Date(),
-          lines: requirements.map((r) => ({
-            rawMaterialId: r.rawMaterialId,
-            quantity: r.quantity,
-            unitCost: materialById.get(r.rawMaterialId)!.unitCost,
+          lines: saleOutMovements.map((m) => ({
+            rawMaterialId: m.rawMaterialId,
+            quantity: m.quantity,
+            unitCost: m.unitCostAtMovement,
           })),
         });
 

@@ -73,7 +73,6 @@ function PosScreenInner({
   const products = useProducts();
   const rawMaterials = useRawMaterials();
   const paymentMethods = usePaymentMethods();
-  const recentSales = useRecentSales();
   const createSale = useCreateSale();
   const branches = useBranches();
 
@@ -151,6 +150,7 @@ function PosScreenInner({
   const [selectedBranchId, setSelectedBranchId] = React.useState<string | null>(
     branchId,
   );
+  const recentSales = useRecentSales(selectedBranchId);
 
   // The system location is a ledger scope, not a till (ADR-014/ADR-015).
   const sellableBranches = React.useMemo(
@@ -262,6 +262,8 @@ function PosScreenInner({
       <Select
         value={selectedBranchId ?? undefined}
         onValueChange={setSelectedBranchId}
+        // "Periksa transaksi terakhir" must read the branch the uncertain sale was sent to.
+        disabled={state.submit.status === 'uncertain'}
       >
         <SelectTrigger
           id="pos-branch"
@@ -301,7 +303,9 @@ function PosScreenInner({
       }
       onSubmit={handleSubmit}
       onDismissError={() => dispatch({ type: 'DISMISS_ERROR' })}
-      onCheckRecent={() => void recentSales.refetch()}
+      onCheckRecent={() => {
+        if (selectedBranchId !== null) void recentSales.refetch();
+      }}
       onClearCart={() => dispatch({ type: 'CLEAR_CART' })}
     />
   );

@@ -490,5 +490,15 @@ describe('PosScreen — submit failures', () => {
         screen.getByText(/Belum ada penjualan tercatat di cabang ini/),
       ).toBeInTheDocument(),
     );
+
+    // BranchScopeGuard answers a KASIR who names no branch with 403.
+    const recentCalls = vi
+      .mocked(apiModule.apiFetch)
+      .mock.calls.filter(([path]) => path.startsWith('/sales?'));
+    expect(recentCalls).toHaveLength(1);
+    const query = new URLSearchParams(
+      String(recentCalls[0]?.[0]).split('?')[1],
+    );
+    expect(query.get('branchId')).toBe(BRANCH_ID);
   });
 });

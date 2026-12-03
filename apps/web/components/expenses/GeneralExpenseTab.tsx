@@ -14,9 +14,9 @@ import { formatLedgerSourceType } from '@/lib/vocabulary';
 import {
   DEFAULT_EXPENSES_PAGE_SIZE,
   fetchLedgerEntriesPage,
-  useBranches,
   useLedgerEntries,
 } from '@/hooks/useExpenses';
+import { useBranches } from '@/hooks/useBranches';
 import { fetchAllPages } from '@/lib/fetchAllPages';
 import { DataTable, SortableHeader } from '@/components/ui/data-table';
 import type { ExportColumn } from '@/lib/export';

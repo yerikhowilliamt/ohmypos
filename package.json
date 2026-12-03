@@ -14,6 +14,7 @@
     "typecheck": "turbo run typecheck",
     "test": "turbo run test",
     "check": "turbo run lint typecheck test",
+    "check:constraints": "node scripts/check-tenant-constraints.mjs",
     "clean:cache": "rm -rf .turbo/cache apps/web/.next",
     "create:owner": "pnpm --filter api create:owner",
     "create:platform-admin": "pnpm --filter api create:platform-admin",
