@@ -262,6 +262,8 @@ function PosScreenInner({
       <Select
         value={selectedBranchId ?? undefined}
         onValueChange={setSelectedBranchId}
+        // "Periksa transaksi terakhir" must read the branch the uncertain sale was sent to.
+        disabled={state.submit.status === 'uncertain'}
       >
         <SelectTrigger
           id="pos-branch"

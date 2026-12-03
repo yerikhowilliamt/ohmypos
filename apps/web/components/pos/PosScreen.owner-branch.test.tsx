@@ -254,6 +254,39 @@ describe('PosScreen — OWNER branch picker', () => {
     expect(body.branchId).toBe(KENANGA);
   });
 
+  it('locks the branch picker while a submit is uncertain, so the check reads the branch the sale went to', async () => {
+    mockReads(() => Promise.reject(new TypeError('Failed to fetch')));
+    renderWithClient(<PosScreen branchId={null} role="OWNER" />);
+
+    await pickBranch('Cabang Melati');
+    await screen.findByTestId(`product-card-${KOPI_SUSU}`);
+    fireEvent.click(screen.getByTestId(`product-card-${KOPI_SUSU}`));
+    fireEvent.click(
+      await screen.findByTestId(`payment-method-${ACCOUNT_CASH}`),
+    );
+    fireEvent.click(screen.getByTestId('cart-submit'));
+
+    const banner = await screen.findByTestId('cart-error-banner');
+    expect(banner).toHaveAttribute('data-kind', 'UNCERTAIN');
+    expect(screen.getByRole('combobox', { name: 'Cabang' })).toBeDisabled();
+
+    fireEvent.click(screen.getByTestId('check-recent-sales'));
+    await waitFor(() =>
+      expect(
+        vi
+          .mocked(apiModule.apiFetch)
+          .mock.calls.some(([path]) => path.startsWith('/sales?')),
+      ).toBe(true),
+    );
+    const [recentPath] =
+      vi
+        .mocked(apiModule.apiFetch)
+        .mock.calls.find(([path]) => path.startsWith('/sales?')) ?? [];
+    expect(
+      new URLSearchParams(String(recentPath).split('?')[1]).get('branchId'),
+    ).toBe(MELATI);
+  });
+
   it('never renders the branch picker for KASIR', async () => {
     mockReads();
     renderWithClient(<PosScreen branchId={MELATI} role="KASIR" />);
