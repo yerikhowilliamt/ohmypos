@@ -37,7 +37,7 @@ function AccordionTrigger({
       <AccordionPrimitive.Trigger
         data-slot="accordion-trigger"
         className={cn(
-          'flex flex-1 items-center justify-between gap-4 py-4 text-left text-sm font-medium text-text-primary outline-none transition-colors hover:text-brand-primary focus-visible:ring-2 focus-visible:ring-focus-ring disabled:pointer-events-none disabled:opacity-50 [&[data-state=open]>svg]:rotate-180',
+          'flex flex-1 items-center justify-between gap-4 py-4 text-left text-sm font-medium text-text-primary outline-none transition-colors hover:text-brand-primary-strong focus-visible:ring-2 focus-visible:ring-focus-ring disabled:pointer-events-none disabled:opacity-50 [&[data-state=open]>svg]:rotate-180',
           className,
         )}
         {...props}
@@ -54,7 +54,8 @@ function AccordionContent({
   children,
   ...props
 }: React.ComponentProps<typeof AccordionPrimitive.Content>) {
-  // No transition: no accordion keyframes or animation plugin exist in this repo.
+  // DEBT-041: open/close animation lives in globals.css (`accordion-down/up`,
+  // keyed on `data-slot` + `data-state`). Keep `data-slot` and `overflow-hidden`.
   return (
     <AccordionPrimitive.Content
       data-slot="accordion-content"

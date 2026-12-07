@@ -134,6 +134,8 @@ All implementations must reference semantic tokens rather than raw hex codes.
 color.brand.primary      = #C5A880  /* Champagne Gold */
 color.brand.primary.hover= #B3936A  /* Deep Gold */
 color.brand.primary.soft = #F7F2EA  /* Ivory Gold Tint */
+color.brand.on.primary   = #18181B  /* Ink on a gold fill, both themes: 7.83:1 on #C5A880 (6.16:1 on hover) */
+color.brand.primary.strong = #8A6534 light / #C5A880 dark  /* Gold as TEXT: 5.26:1 on #FFFFFF, 5.00:1 on #FBF9F5, 4.68:1 on the 10% gold wash (light); 8.08:1 on #12151B, 6.17:1 on the wash over #1A1E26 (dark) */
 color.brand.secondary    = #A37D4E  /* Warm Antique Bronze */
 color.brand.tertiary     = #1E293B  /* Deep Slate / Charcoal */
 
@@ -489,12 +491,12 @@ Variants map to intent, not to appearance. The implementation is `packages/ui/sr
 
 | Variant | Intent | Treatment | Examples |
 |---|---|---|---|
-| `default` | The single most important action on the surface | Champagne gold fill, white label, `600`, `shadow.1` | Simpan, Bayar, Make Order |
+| `default` | The single most important action on the surface | Champagne gold fill, dark `brand.on.primary` label in both themes, `600`, `shadow.1` | Simpan, Bayar, Make Order |
 | `outline` | Neutral secondary action | Porcelain surface, hairline border, `shadow.1` | Filter, Export, Sebelumnya |
 | `secondary` | Low-emphasis alternative | Soft ivory fill, no border | Reset |
 | `ghost` | Tertiary / in-table action | No fill until hover | Row actions, sort headers |
 | `destructive` | Irreversible or money-removing | Deep Crimson fill, white label | Hapus, Batalkan Transaksi |
-| `link` | Navigation disguised as text | Gold label, underline on hover | Inline cross-references |
+| `link` | Navigation disguised as text | `brand.primary.strong` label, underline on hover | Inline cross-references |
 
 - **One `default` per surface.** Two gold buttons side by side means neither is primary.
 - **Radius:** `radius.sm`; `radius.xs` at the `xs` size. Never pill.
@@ -614,7 +616,7 @@ Tone: concise, clear, confident, operational. The interface is a working instrum
 ---
 ## 22. Accessibility & Compliance (WCAG 2.2 AA)
 
-- All text meets minimum **4.5:1 contrast ratio** against its immediate background.
+- All text meets minimum **4.5:1 contrast ratio** against its immediate background. Base gold `brand.primary` is 2.26:1 on white, so it is a fill, border or wash colour only, never text on a light surface: use `brand.primary.strong` for gold text and `brand.on.primary` for ink on a gold fill. Decorative icons beside their own label may keep base gold (WCAG 1.4.11).
 - Focus rings are styled with champagne gold glow (`rgba(197, 168, 128, 0.45)`), never suppressed.
 - No status or movement indicator relies on color alone (always paired with labels, icons, or mathematical signs).
 - Smooth CSS transitions (`150ms–200ms`) with full `@media (prefers-reduced-motion)` compliance.

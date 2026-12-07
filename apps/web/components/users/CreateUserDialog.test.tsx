@@ -84,6 +84,23 @@ describe('CreateUserDialog — email suggested from the Owner’s domain', () =>
     ).not.toBeInTheDocument();
   });
 
+  it('suggests the email again after the dialog is reopened', () => {
+    const { rerender } = render(
+      <CreateUserDialog open onOpenChange={vi.fn()} />,
+    );
+    fireEvent.change(screen.getByLabelText('Email'), {
+      target: { value: 'novi.a@vendor.co.id' },
+    });
+
+    rerender(<CreateUserDialog open={false} onOpenChange={vi.fn()} />);
+    rerender(<CreateUserDialog open onOpenChange={vi.fn()} />);
+    fireEvent.change(screen.getByLabelText('Nama'), {
+      target: { value: 'Novi' },
+    });
+
+    expect(screen.getByLabelText('Email')).toHaveValue('novi@lospollos.id');
+  });
+
   it('leaves the field alone when the Owner has not loaded yet', () => {
     currentUser.mockReturnValue({ data: undefined });
     const { name, email } = open();
@@ -102,6 +119,21 @@ describe('CreateUserDialog — email suggested from the Owner’s domain', () =>
 });
 
 describe('CreateUserDialog — cashier branch picker', () => {
+  // DEBT-058: `role` is read with `useWatch`, which must already hold the
+  // form default on the first render, not only after an interaction.
+  it('shows the branch picker on first render for KASIR', () => {
+    render(<CreateUserDialog open onOpenChange={vi.fn()} />);
+    expect(screen.getByLabelText('Cabang')).toBeInTheDocument();
+  });
+
+  it('hides the branch picker after switching to OWNER', async () => {
+    render(<CreateUserDialog open onOpenChange={vi.fn()} />);
+    fireEvent.click(screen.getByLabelText('Peran'));
+    fireEvent.click(await screen.findByRole('option', { name: 'Owner' }));
+
+    expect(screen.queryByLabelText('Cabang')).not.toBeInTheDocument();
+  });
+
   it('hides the system location, which has no POS screen to log in to', async () => {
     branches.mockReturnValue({
       data: [

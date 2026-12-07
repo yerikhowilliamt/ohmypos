@@ -11,6 +11,7 @@ import { AppModule } from '../src/app.module';
 import { PostgresTriggerExceptionFilter } from '../src/common/filters/postgres-trigger-exception.filter';
 import { PrismaService } from '../src/common/prisma/prisma.service';
 import { tenantFixture } from './tenant-fixture';
+import { listenOnLoopback } from './listen-on-loopback';
 import { Prisma } from '../src/generated/prisma/client';
 
 describe('Sales (e2e)', () => {
@@ -77,7 +78,7 @@ describe('Sales (e2e)', () => {
     app.use(cookieParser());
     app.setGlobalPrefix('api/v1');
     app.useGlobalFilters(new PostgresTriggerExceptionFilter());
-    await app.init();
+    await listenOnLoopback(app);
 
     ({ prisma, tenantId } = await tenantFixture(app));
     await cleanup();
@@ -866,6 +867,28 @@ describe('Sales (e2e)', () => {
       expect(res.status).toBe(403);
     });
 
+    // The POS "Periksa transaksi terakhir" query, as `useRecentSales` sends it.
+    it('Case 19b: KASIR recent-sales check naming their own branch succeeds', async () => {
+      const res = await request(app.getHttpServer())
+        .get(`/api/v1/sales?limit=5&sortBy=soldAt&page=1&branchId=${branch1Id}`)
+        .set('Cookie', kasir1.cookies);
+      expect(res.status).toBe(200);
+      const branchIds = (res.body as { data: SaleResponse[] }).data.map(
+        (s) => s.branchId,
+      );
+      expect(branchIds.every((id) => id === branch1Id)).toBe(true);
+    });
+
+    it('Case 19c: KASIR recent-sales check without branchId is rejected by the guard (403)', async () => {
+      const res = await request(app.getHttpServer())
+        .get('/api/v1/sales?limit=5&sortBy=soldAt&page=1')
+        .set('Cookie', kasir1.cookies);
+      expect(res.status).toBe(403);
+      expect((res.body as { message: string }).message).toContain(
+        'Cabang wajib disertakan',
+      );
+    });
+
     it('Case 19: KASIR listing sales sees only their own branch', async () => {
       const branch2Sale = await postSale(owner.cookies, {
         branchId: branch2Id,
@@ -1121,6 +1144,112 @@ describe('Sales (e2e)', () => {
       );
     });
 
+    it('returns what the sale consumed, at the cost it consumed it, even if the recipe and price changed before the void', async () => {
+      const material = await createMaterial(
+        'SL M-VoidRecipe',
+        'gr',
+        '100.00',
+        '100.0000',
+      );
+      const product = await createProduct('SL P-VoidRecipe', '10000.00');
+      await createRecipeItem(product.id, material.id, '2.0000');
+
+      const created = await postSale(owner.cookies, {
+        branchId: branch1Id,
+        accountId,
+        soldAt: new Date().toISOString(),
+        items: [{ productId: product.id, quantity: '1' }],
+      });
+      expect(created.status).toBe(201);
+      const saleId = (created.body as SaleResponse).id;
+
+      // Inside the 30-minute void window the owner edits the recipe and a
+      // purchase reprices the material.
+      await prisma.recipeItem.updateMany({
+        where: { productId: product.id },
+        data: { quantityUsed: '3.0000' },
+      });
+      await prisma.rawMaterial.update({
+        where: { id: material.id },
+        data: { unitCost: '250.00' },
+      });
+
+      const voided = await voidSale(admin.cookies, saleId);
+      expect(voided.status).toBe(201);
+
+      const after = await prisma.rawMaterial.findUniqueOrThrow({
+        where: { id: material.id },
+      });
+      expect(after.currentStock.toFixed(4)).toBe('100.0000');
+
+      // DEBT-078: the reversal is valued at the sale's own movement cost.
+      const reversal = await prisma.stockMovement.findFirstOrThrow({
+        where: {
+          referenceType: 'SALE',
+          referenceId: saleId,
+          direction: 'IN',
+          rawMaterialId: material.id,
+        },
+      });
+      expect(reversal.quantity.toFixed(4)).toBe('2.0000');
+      expect(reversal.unitCostAtMovement.toFixed(6)).toBe('100.000000');
+    });
+
+    it('returns a shared material in full and touches no new material, even after the recipe was swapped (BSA-TASK-149-02)', async () => {
+      const shared = await createMaterial(
+        'SL M-VoidShared',
+        'gr',
+        '10.00',
+        '100.0000',
+      );
+      const other = await createMaterial(
+        'SL M-VoidOther',
+        'gr',
+        '10.00',
+        '100.0000',
+      );
+      const added = await createMaterial(
+        'SL M-VoidAdded',
+        'gr',
+        '10.00',
+        '100.0000',
+      );
+      const p1 = await createProduct('SL P-VoidSwap1', '10000.00');
+      const p2 = await createProduct('SL P-VoidSwap2', '10000.00');
+      await createRecipeItem(p1.id, shared.id, '2.0000');
+      await createRecipeItem(p1.id, other.id, '1.0000');
+      await createRecipeItem(p2.id, shared.id, '1.0000');
+
+      const created = await postSale(owner.cookies, {
+        branchId: branch1Id,
+        accountId,
+        soldAt: new Date().toISOString(),
+        items: [
+          { productId: p1.id, quantity: '1' },
+          { productId: p2.id, quantity: '1' },
+        ],
+      });
+      expect(created.status).toBe(201);
+
+      // P1's recipe is replaced outright: both old materials out, a new one in.
+      await prisma.recipeItem.deleteMany({ where: { productId: p1.id } });
+      await createRecipeItem(p1.id, added.id, '5.0000');
+
+      const voided = await voidSale(
+        admin.cookies,
+        (created.body as SaleResponse).id,
+      );
+      expect(voided.status).toBe(201);
+
+      const stock = async (id: string) =>
+        (
+          await prisma.rawMaterial.findUniqueOrThrow({ where: { id } })
+        ).currentStock.toFixed(4);
+      expect(await stock(shared.id)).toBe('100.0000');
+      expect(await stock(other.id)).toBe('100.0000');
+      expect(await stock(added.id)).toBe('100.0000');
+    });
+
     it('rejects voiding the same sale twice, including under a concurrent double-attempt', async () => {
       const created = await postSale(owner.cookies, {
         branchId: branch1Id,
@@ -1168,6 +1297,60 @@ describe('Sales (e2e)', () => {
         '99999999-9999-4999-8999-999999999999',
       );
       expect(res.status).toBe(404);
+    });
+  });
+
+  // ---------------------------------------------------------------------------
+  // System ledger entries belong to the flow that wrote them (DEBT-079)
+  // ---------------------------------------------------------------------------
+  describe('System ledger entries (DEBT-079)', () => {
+    const SYSTEM_ENTRY_DELETE_REFUSED =
+      'Catatan ini dibuat otomatis oleh sistem dari transaksi lain, jadi tidak bisa dihapus langsung di sini. Ubahlah transaksi asalnya.';
+
+    async function deleteEntryExpectingRefusal(entryId: string) {
+      const res = await request(app.getHttpServer())
+        .delete(`/api/v1/ledger-entries/${entryId}`)
+        .set('Cookie', owner.cookies);
+      expect(res.status).toBe(409);
+      expect((res.body as { message: string }).message).toBe(
+        SYSTEM_ENTRY_DELETE_REFUSED,
+      );
+      expect(
+        await prisma.ledgerEntry.findUnique({ where: { id: entryId } }),
+      ).not.toBeNull();
+    }
+
+    it('refuses to delete the ledger entry a sale wrote', async () => {
+      const created = await postSale(owner.cookies, {
+        branchId: branch1Id,
+        accountId,
+        soldAt: new Date().toISOString(),
+        items: [{ productId: pBaseId, quantity: '1' }],
+      });
+      expect(created.status).toBe(201);
+      const saleId = (created.body as SaleResponse).id;
+
+      const entry = await prisma.ledgerEntry.findFirstOrThrow({
+        where: { sourceType: 'SALE', sourceId: saleId },
+      });
+      await deleteEntryExpectingRefusal(entry.id);
+    });
+
+    it('refuses to delete the reversal entry a void wrote', async () => {
+      const created = await postSale(owner.cookies, {
+        branchId: branch1Id,
+        accountId,
+        soldAt: new Date().toISOString(),
+        items: [{ productId: pBaseId, quantity: '1' }],
+      });
+      expect(created.status).toBe(201);
+      const saleId = (created.body as SaleResponse).id;
+      expect((await voidSale(admin.cookies, saleId)).status).toBe(201);
+
+      const reversal = await prisma.ledgerEntry.findFirstOrThrow({
+        where: { sourceType: 'SALE_VOID', sourceId: saleId },
+      });
+      await deleteEntryExpectingRefusal(reversal.id);
     });
   });
 

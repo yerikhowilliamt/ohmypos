@@ -32,5 +32,6 @@ An `:id` route has no body or query field the guard could read a branch from, wh
 
 - A `null` branch resolves to the **system branch** (`resolveLedgerBranchId`, ADR-014), because `LedgerEntry.branchId` is NOT NULL.
 - **`update` refuses any entry that is not `MANUAL`** (409). System entries belong to the flow that created them.
-- **`remove` refuses an entry that has allocations** (409: undo the reconciliation match first). System entries are additionally protected by `Restrict` foreign keys from `Sale`, `SupplierPurchase` and `PayableSettlement`.
+- **`remove` refuses any entry that is not `MANUAL`** (409), checked before allocations. Without it a `SALE_VOID` reversal, which no foreign key points to, would be deleted outright, and the other system entries would fail on their `Restrict` foreign keys as a 500.
+- **`remove` refuses an entry that has allocations** (409: undo the reconciliation match first).
 - Unknown `accountId` / `categoryId` return a 404 up front rather than a foreign-key error.

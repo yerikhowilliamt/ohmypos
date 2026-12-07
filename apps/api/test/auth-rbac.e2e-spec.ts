@@ -8,6 +8,7 @@ import { AppModule } from '../src/app.module';
 import { PostgresTriggerExceptionFilter } from '../src/common/filters/postgres-trigger-exception.filter';
 import { PrismaService } from '../src/common/prisma/prisma.service';
 import { tenantFixture } from './tenant-fixture';
+import { listenOnLoopback } from './listen-on-loopback';
 
 /** Guards and the JWT lifecycle, through real HTTP and cookies (a unit test would miss unwired guards). */
 describe('Auth & role-based access control (e2e)', () => {
@@ -35,7 +36,7 @@ describe('Auth & role-based access control (e2e)', () => {
     app.use(cookieParser());
     app.setGlobalPrefix('api/v1');
     app.useGlobalFilters(new PostgresTriggerExceptionFilter());
-    await app.init();
+    await listenOnLoopback(app);
 
     ({ prisma, tenantId } = await tenantFixture(app));
     await cleanup();

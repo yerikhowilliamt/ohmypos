@@ -17,6 +17,7 @@ import {
   EmailAlreadyRegisteredException,
   InvalidRoleBranchAssignmentException,
 } from './users.exceptions';
+import { assertAnotherActiveOwner } from './last-active-owner';
 
 const BCRYPT_ROUNDS = 10;
 
@@ -89,6 +90,8 @@ export class UsersService {
     const mergedBranchId =
       dto.branchId !== undefined ? dto.branchId : existing.branchId;
     this.assertRoleBranchConsistent(mergedRole, mergedBranchId ?? null);
+    const demotesActiveOwner =
+      existing.role === 'OWNER' && existing.isActive && mergedRole !== 'OWNER';
 
     if (dto.branchId) {
       const branch = await this.prisma.branch.findUnique({
@@ -102,7 +105,10 @@ export class UsersService {
     }
 
     try {
-      const user = await this.prisma.user.update({ where: { id }, data: dto });
+      const user = await this.prisma.$transaction(async (tx) => {
+        if (demotesActiveOwner) await assertAnotherActiveOwner(tx);
+        return tx.user.update({ where: { id }, data: dto });
+      });
       return this.toResponse(user);
     } catch (error) {
       if (
@@ -117,14 +123,19 @@ export class UsersService {
 
   /** Soft deactivation (`Sale.userId` is an audit trail); ends sessions immediately. */
   async deactivate(id: string): Promise<UserResponse> {
-    await this.findOne(id);
-    const user = await this.prisma.user.update({
-      where: { id },
-      data: {
-        isActive: false,
-        refreshTokenHash: null,
-        tokenValidFrom: new Date(),
-      },
+    const existing = await this.findOne(id);
+    const user = await this.prisma.$transaction(async (tx) => {
+      if (existing.role === 'OWNER' && existing.isActive) {
+        await assertAnotherActiveOwner(tx);
+      }
+      return tx.user.update({
+        where: { id },
+        data: {
+          isActive: false,
+          refreshTokenHash: null,
+          tokenValidFrom: new Date(),
+        },
+      });
     });
     return this.toResponse(user);
   }

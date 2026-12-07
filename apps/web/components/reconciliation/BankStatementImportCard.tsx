@@ -29,8 +29,8 @@ import type {
 } from '@ohmypos/api-contracts';
 import { useImportBankStatement } from '@/hooks/useReconciliation';
 
-/** import.controller.ts — MaxFileSizeValidator({ maxSize: 5 * 1024 * 1024 }). */
-const MAX_FILE_BYTES = 5 * 1024 * 1024;
+/** Mirrors import.controller.ts MaxFileSizeValidator (DEBT-061: under Vercel's 4.5 MB cap). */
+const MAX_FILE_BYTES = 4 * 1024 * 1024;
 
 interface BankStatementImportCardProps {
   accounts: AccountResponse[];
@@ -177,7 +177,7 @@ export function BankStatementImportCard({
           {tooLarge && (
             <Alert variant="destructive" data-testid="import-too-large">
               <AlertDescription>
-                Ukuran file melebihi batas 5 MB.
+                Ukuran file melebihi batas 4 MB.
               </AlertDescription>
             </Alert>
           )}
@@ -188,7 +188,20 @@ export function BankStatementImportCard({
             </Alert>
           )}
 
-          {result && (
+          {/* DEBT-031(a): a layout the parser no longer matches also yields zero rows, so zero is not a success. */}
+          {result && result.total === 0 && (
+            <Alert variant="warning" data-testid="import-empty">
+              <AlertDescription>
+                Tidak ada baris transaksi yang terbaca dari berkas ini. Bisa
+                jadi rekening ini memang tidak punya mutasi pada periode
+                tersebut, atau tata letak statement-nya tidak dikenali. Kalau
+                berkasnya berisi transaksi, periksa format bank yang dipilih
+                lalu impor ulang.
+              </AlertDescription>
+            </Alert>
+          )}
+
+          {result && result.total > 0 && (
             <Alert variant="success" data-testid="import-result">
               <AlertDescription>
                 <span className="font-mono font-semibold">

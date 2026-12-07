@@ -69,9 +69,10 @@ export class ProductsController {
 
   @Post(':id/photo')
   @Roles('OWNER', 'ADMIN')
+  // DEBT-061: 4 MB keeps the multipart body under Vercel's 4.5 MB function payload cap.
   @UseInterceptors(
     FileInterceptor('file', {
-      limits: { fileSize: 5 * 1024 * 1024, files: 1 },
+      limits: { fileSize: 4 * 1024 * 1024, files: 1 },
       fileFilter: (_req, file, cb) => {
         const allowedMimeTypes = [
           'image/jpeg',

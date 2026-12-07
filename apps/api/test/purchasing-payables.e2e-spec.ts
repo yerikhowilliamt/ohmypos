@@ -12,6 +12,7 @@ import { AppModule } from '../src/app.module';
 import { PostgresTriggerExceptionFilter } from '../src/common/filters/postgres-trigger-exception.filter';
 import { PrismaService } from '../src/common/prisma/prisma.service';
 import { tenantFixture } from './tenant-fixture';
+import { listenOnLoopback } from './listen-on-loopback';
 import { Prisma } from '../src/generated/prisma/client';
 
 describe('Purchasing & Payables (e2e)', () => {
@@ -44,7 +45,7 @@ describe('Purchasing & Payables (e2e)', () => {
     app.use(cookieParser());
     app.setGlobalPrefix('api/v1');
     app.useGlobalFilters(new PostgresTriggerExceptionFilter());
-    await app.init();
+    await listenOnLoopback(app);
 
     ({ prisma, tenantId } = await tenantFixture(app));
     await cleanup();
@@ -1225,6 +1226,32 @@ describe('Purchasing & Payables (e2e)', () => {
           ],
         })
         .expect(400);
+    });
+
+    it('rejects a purchaseDate more than a day in the future (AU-5)', async () => {
+      const future = new Date(
+        Date.now() + 2 * 24 * 60 * 60 * 1000,
+      ).toISOString();
+      const res = await request(app.getHttpServer())
+        .post('/api/v1/supplier-purchases')
+        .set('Cookie', owner.cookies)
+        .send({
+          supplierId: supplierAId,
+          branchId: null,
+          purchaseDate: future,
+          paymentStatus: 'UNPAID',
+          items: [
+            {
+              rawMaterialId: rawMaterialGulaId,
+              purchaseQuantity: '1.0000',
+              lineTotal: '12000.00',
+            },
+          ],
+        });
+      expect(res.status).toBe(400);
+      expect(JSON.stringify(res.body)).toContain(
+        'Tanggal pembelian tidak boleh di masa depan',
+      );
     });
 
     it('Case 22: PAID without accountId, or UNPAID with accountId is rejected with 400', async () => {

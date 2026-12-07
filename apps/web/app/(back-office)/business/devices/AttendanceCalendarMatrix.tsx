@@ -395,7 +395,7 @@ export function AttendanceCalendarMatrix({
                       key={day}
                       className={`p-1.5 text-center font-mono text-[11px] min-w-[34px] border-l border-border-default/40 ${
                         isToday
-                          ? 'bg-brand-primary/10 text-brand-primary font-bold'
+                          ? 'bg-brand-primary/10 text-brand-primary-strong font-bold'
                           : isWeekend
                             ? 'text-text-tertiary bg-surface-muted/90'
                             : 'text-text-secondary'

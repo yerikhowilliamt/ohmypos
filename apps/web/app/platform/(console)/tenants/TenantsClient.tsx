@@ -45,7 +45,7 @@ export function TenantsClient() {
         cell: ({ row }) => (
           <Link
             href={`/platform/tenants/${row.original.id}`}
-            className="font-medium text-text-primary hover:text-brand-primary hover:underline"
+            className="font-medium text-text-primary hover:text-brand-primary-strong hover:underline"
           >
             {row.original.name}
           </Link>

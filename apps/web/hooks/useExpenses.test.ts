@@ -6,7 +6,6 @@ import * as apiModule from '@/lib/api';
 import {
   useCategories,
   useAccounts,
-  useBranches,
   useLedgerEntries,
   useCreateLedgerEntry,
   useSuppliers,
@@ -44,15 +43,13 @@ describe('useExpenses hooks', () => {
     vi.clearAllMocks();
   });
 
-  it('fetches categories, accounts, and branches', async () => {
+  it('fetches categories and accounts', async () => {
     const mockCategories = [{ id: 'cat-1', name: 'Sewa', type: 'OUTFLOW' }];
     const mockAccounts = [{ id: 'acc-1', name: 'Kas', type: 'CASH' }];
-    const mockBranches = [{ id: 'br-1', name: 'Melati' }];
 
     vi.mocked(apiModule.apiFetch).mockImplementation((path: string) => {
       if (path === '/categories') return Promise.resolve(mockCategories);
       if (path === '/accounts') return Promise.resolve(mockAccounts);
-      if (path === '/branches') return Promise.resolve(mockBranches);
       return Promise.reject(new Error(`Unexpected path: ${path}`));
     });
 
@@ -61,15 +58,12 @@ describe('useExpenses hooks', () => {
       wrapper,
     });
     const { result: accResult } = renderHook(() => useAccounts(), { wrapper });
-    const { result: brResult } = renderHook(() => useBranches(), { wrapper });
 
     await waitFor(() => expect(catResult.current.isSuccess).toBe(true));
     await waitFor(() => expect(accResult.current.isSuccess).toBe(true));
-    await waitFor(() => expect(brResult.current.isSuccess).toBe(true));
 
     expect(catResult.current.data).toEqual(mockCategories);
     expect(accResult.current.data).toEqual(mockAccounts);
-    expect(brResult.current.data).toEqual(mockBranches);
   });
 
   it('fetches and creates ledger entries', async () => {

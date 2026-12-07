@@ -81,7 +81,7 @@ export function PlatformOverviewClient() {
           </h2>
           <Link
             href="/platform/tenants"
-            className="text-xs font-medium text-brand-primary hover:underline"
+            className="text-xs font-medium text-brand-primary-strong hover:underline"
           >
             Lihat semua
           </Link>

@@ -71,6 +71,13 @@ jobs:
       - name: Dependency audit (blocking with allowlist)
         run: node scripts/audit-check.mjs
 
+      # DEBT-063: `prisma migrate dev` writes a DROP for every ADR-025 composite
+      # tenant constraint, because none of them are in `schema.prisma`. This
+      # checks migration text, so it needs no Postgres; the live-database check
+      # is `db-constraints.e2e-spec.ts` in the `e2e` job.
+      - name: Tenant constraint guard (DEBT-063)
+        run: pnpm check:constraints
+
   e2e:
     name: API E2E Tests (Postgres)
     runs-on: ubuntu-latest

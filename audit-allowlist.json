@@ -191,6 +191,18 @@
       "package": "tar",
       "reason": "Same path and mitigation as GHSA-mhqm-9wj8-w7r4: canvas's install script is blocked, so this tar never runs.",
       "reviewDate": "2026-12-30"
+    },
+    {
+      "id": "GHSA-9239-v992-p74f",
+      "package": "tar",
+      "reason": "Same path and mitigation as GHSA-mhqm-9wj8-w7r4: canvas's install script is blocked, so this tar never runs.",
+      "reviewDate": "2026-12-30"
+    },
+    {
+      "id": "GHSA-c6wh-w8c3-cv3g",
+      "package": "glob",
+      "reason": "Build-time and transitive only: rimraf under canvas/node-pre-gyp and exceljs/unzipper, archiver-utils under exceljs, and the Sentry bundler plugin. Ignore patterns come from repository config or library code, never from request input. The fix is glob 14.0.6, outside every parent's range.",
+      "reviewDate": "2026-12-30"
     }
   ]
 }

@@ -95,7 +95,7 @@ export function BranchProfitabilityCard({
           </div>
           <Link
             href="/reports"
-            className="text-xs text-brand-primary hover:underline inline-flex items-center gap-1"
+            className="text-xs text-brand-primary-strong hover:underline inline-flex items-center gap-1"
           >
             Semua <ArrowRight className="size-3" />
           </Link>
