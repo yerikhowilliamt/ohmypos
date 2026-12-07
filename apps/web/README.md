@@ -78,7 +78,7 @@ This is the Next.js frontend for the POS, back office and platform console. It t
 - Quantity stays > 0. The stepper's minus is disabled at 1, so removal goes through the row's delete icon.
 - **Submit lifecycle:** `SUBMIT_START` is a no-op while a sale is in flight (the double-tap guard lives in the reducer, not the button). **Only success clears the cart**; every failure keeps lines, quantities and overrides intact for a one-tap retry. Any edit clears a previous error. An **uncertain** result (network failure or 5xx) must be confirmed before the cart is usable again.
 - `soldAt` is taken at submit, because the API rejects a `soldAt` more than 5 minutes ahead and a cart can sit open longer.
-- Each sale carries an **idempotency key** (`saleIdempotencyKey`), rotated after a successful sale, so re-sending the same cart is safe. **Known issue:** the "Periksa transaksi terakhir" check sends no `branchId` and returns 403 for a `KASIR` (DEBT-080).
+- Each sale carries an **idempotency key** (`saleIdempotencyKey`), rotated after a successful sale, so re-sending the same cart is safe.
 
 **Availability (ADR-013):** `makeableQuantity` from the API is computed per product in isolation, so two products sharing a material report numbers that are not jointly satisfiable. `availability.ts` subtracts what the rest of the cart already claims. **It is advisory, never authoritative or reserved**: stock is one pool other branches drain concurrently, and the real check is the row-locked sufficiency test at sale time. An unknown material counts as zero stock (fail closed, as on the server).
 

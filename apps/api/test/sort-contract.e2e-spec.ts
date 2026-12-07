@@ -9,6 +9,7 @@ import { PostgresTriggerExceptionFilter } from '../src/common/filters/postgres-t
 import { PrismaService } from '../src/common/prisma/prisma.service';
 import { tenantScopedPrisma } from './tenant-fixture';
 import { resetDatabase } from './reset-database';
+import { listenOnLoopback } from './listen-on-loopback';
 import {
   PayableSortBySchema,
   SaleSortBySchema,
@@ -39,7 +40,7 @@ describe('Sort Contract (e2e - TASK-086)', () => {
     app.use(cookieParser());
     app.setGlobalPrefix('api/v1');
     app.useGlobalFilters(new PostgresTriggerExceptionFilter());
-    await app.init();
+    await listenOnLoopback(app);
 
     prisma = await tenantScopedPrisma(app);
     await resetDatabase(prisma);

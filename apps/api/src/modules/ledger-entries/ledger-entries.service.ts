@@ -163,7 +163,13 @@ export class LedgerEntriesService {
   }
 
   async remove(id: string) {
-    await this.findOne(id);
+    const existing = await this.findOne(id);
+
+    if (existing.sourceType !== 'MANUAL') {
+      throw new ConflictException(
+        'Catatan ini dibuat otomatis oleh sistem dari transaksi lain, jadi tidak bisa dihapus langsung di sini. Ubahlah transaksi asalnya.',
+      );
+    }
 
     const allocCount = await this.prisma.allocation.count({
       where: { ledgerEntryId: id },

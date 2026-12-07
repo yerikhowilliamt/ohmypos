@@ -7,6 +7,7 @@ import { AppModule } from '../src/app.module';
 import { PostgresTriggerExceptionFilter } from '../src/common/filters/postgres-trigger-exception.filter';
 import { PrismaService } from '../src/common/prisma/prisma.service';
 import { tenantFixture } from './tenant-fixture';
+import { listenOnLoopback } from './listen-on-loopback';
 import Decimal from 'decimal.js';
 
 /**
@@ -58,7 +59,7 @@ describe('Concurrency & Integrity Harness (e2e - DEF-006, P0-3, P0-4)', () => {
     app.use(cookieParser());
     app.setGlobalPrefix('api/v1');
     app.useGlobalFilters(new PostgresTriggerExceptionFilter());
-    await app.init();
+    await listenOnLoopback(app);
 
     ({ prisma, tenantId } = await tenantFixture(app));
     await cleanup();

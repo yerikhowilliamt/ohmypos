@@ -193,7 +193,7 @@ export function ProductFormDialog({
                     {currentPhoto ? 'Ganti Foto' : 'Pilih Foto'}
                   </Button>
                   <p className="text-[11px] text-text-tertiary">
-                    Format: JPG, PNG, WebP (Maks 5MB)
+                    Format: JPG, PNG, WebP (Maks 4MB)
                   </p>
                 </div>
               </div>

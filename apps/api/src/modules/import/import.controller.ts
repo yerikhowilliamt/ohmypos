@@ -33,11 +33,12 @@ import { isPdfBuffer } from './parsers/pdf-text.util';
 export class ImportController {
   constructor(private readonly importService: ImportService) {}
 
+  // DEBT-061: 4 MB keeps the multipart body under Vercel's 4.5 MB function payload cap.
   @Post('csv/:accountId')
   @HttpCode(HttpStatus.OK)
   @UseInterceptors(
     FileInterceptor('file', {
-      limits: { fileSize: 5 * 1024 * 1024, files: 1 },
+      limits: { fileSize: 4 * 1024 * 1024, files: 1 },
     }),
   )
   @ApiOperation({ summary: 'Import a bank statement CSV into an account' })
@@ -54,7 +55,7 @@ export class ImportController {
     @Query('format') format: string,
     @UploadedFile(
       new ParseFilePipe({
-        validators: [new MaxFileSizeValidator({ maxSize: 5 * 1024 * 1024 })],
+        validators: [new MaxFileSizeValidator({ maxSize: 4 * 1024 * 1024 })],
       }),
     )
     file: Express.Multer.File,
@@ -75,7 +76,7 @@ export class ImportController {
   @HttpCode(HttpStatus.OK)
   @UseInterceptors(
     FileInterceptor('file', {
-      limits: { fileSize: 5 * 1024 * 1024, files: 1 },
+      limits: { fileSize: 4 * 1024 * 1024, files: 1 },
     }),
   )
   @ApiOperation({ summary: 'Import a bank statement PDF into an account' })
@@ -94,7 +95,7 @@ export class ImportController {
     @Query('password') password: string | undefined,
     @UploadedFile(
       new ParseFilePipe({
-        validators: [new MaxFileSizeValidator({ maxSize: 5 * 1024 * 1024 })],
+        validators: [new MaxFileSizeValidator({ maxSize: 4 * 1024 * 1024 })],
       }),
     )
     file: Express.Multer.File,

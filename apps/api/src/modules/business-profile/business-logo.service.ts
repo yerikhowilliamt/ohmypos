@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { v2 as cloudinary, UploadApiResponse } from 'cloudinary';
+import { requireTenantId } from '../../common/prisma/tenant-context';
 
 @Injectable()
 export class BusinessLogoService {
@@ -16,7 +17,8 @@ export class BusinessLogoService {
       const uploadStream = cloudinary.uploader.upload_stream(
         {
           folder: 'ohmypos/business/logo',
-          public_id: 'logo',
+          // One file per tenant: a shared name lets tenants overwrite each other.
+          public_id: `logo_${requireTenantId()}`,
           overwrite: true,
         },
         (error, result?: UploadApiResponse) => {

@@ -9,6 +9,7 @@ import { PostgresTriggerExceptionFilter } from '../src/common/filters/postgres-t
 import { PrismaService } from '../src/common/prisma/prisma.service';
 import { tenantScopedPrisma } from './tenant-fixture';
 import { resetDatabase } from './reset-database';
+import { listenOnLoopback } from './listen-on-loopback';
 
 /** Runs against real Postgres: the allocation-sum trigger is the point. */
 describe('Allocation sum constraint (e2e)', () => {
@@ -33,7 +34,7 @@ describe('Allocation sum constraint (e2e)', () => {
     app.use(cookieParser());
     app.setGlobalPrefix('api/v1');
     app.useGlobalFilters(new PostgresTriggerExceptionFilter());
-    await app.init();
+    await listenOnLoopback(app);
 
     prisma = await tenantScopedPrisma(app);
     await resetDatabase(prisma);

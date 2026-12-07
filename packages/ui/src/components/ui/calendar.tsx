@@ -120,7 +120,7 @@ export function Calendar({
           isSelected
             ? 'bg-brand-primary text-white font-semibold shadow-1'
             : isToday
-              ? 'border border-brand-primary font-semibold text-brand-primary hover:bg-surface-muted'
+              ? 'border border-brand-primary font-semibold text-brand-primary-strong hover:bg-surface-muted'
               : 'text-text-primary hover:bg-surface-muted',
           disabled && 'cursor-not-allowed opacity-30 hover:bg-transparent',
         )}

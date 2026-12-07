@@ -12,6 +12,7 @@ import { AppModule } from '../src/app.module';
 import { PostgresTriggerExceptionFilter } from '../src/common/filters/postgres-trigger-exception.filter';
 import { PrismaService } from '../src/common/prisma/prisma.service';
 import { tenantFixture } from './tenant-fixture';
+import { listenOnLoopback } from './listen-on-loopback';
 import { Prisma } from '../src/generated/prisma/client';
 
 describe('Purchasing & Payables (e2e)', () => {
@@ -44,7 +45,7 @@ describe('Purchasing & Payables (e2e)', () => {
     app.use(cookieParser());
     app.setGlobalPrefix('api/v1');
     app.useGlobalFilters(new PostgresTriggerExceptionFilter());
-    await app.init();
+    await listenOnLoopback(app);
 
     ({ prisma, tenantId } = await tenantFixture(app));
     await cleanup();
@@ -454,7 +455,7 @@ describe('Purchasing & Payables (e2e)', () => {
         where: { id: ayamId },
       });
       expect(material.currentStock.toFixed(4)).toBe('10.0000');
-      // DEBT-006 closed: the purchase now sets the live cost.
+      // The purchase sets the live cost (ADR-024, DEBT-006).
       expect(material.unitCost.toFixed(6)).toBe('4500.000000');
     });
 
@@ -1227,6 +1228,32 @@ describe('Purchasing & Payables (e2e)', () => {
         .expect(400);
     });
 
+    it('rejects a purchaseDate more than a day in the future (AU-5)', async () => {
+      const future = new Date(
+        Date.now() + 2 * 24 * 60 * 60 * 1000,
+      ).toISOString();
+      const res = await request(app.getHttpServer())
+        .post('/api/v1/supplier-purchases')
+        .set('Cookie', owner.cookies)
+        .send({
+          supplierId: supplierAId,
+          branchId: null,
+          purchaseDate: future,
+          paymentStatus: 'UNPAID',
+          items: [
+            {
+              rawMaterialId: rawMaterialGulaId,
+              purchaseQuantity: '1.0000',
+              lineTotal: '12000.00',
+            },
+          ],
+        });
+      expect(res.status).toBe(400);
+      expect(JSON.stringify(res.body)).toContain(
+        'Tanggal pembelian tidak boleh di masa depan',
+      );
+    });
+
     it('Case 22: PAID without accountId, or UNPAID with accountId is rejected with 400', async () => {
       // PAID without accountId
       await request(app.getHttpServer())
@@ -1586,6 +1613,7 @@ describe('Purchasing & Payables (e2e)', () => {
     const WINDOW_START = '2026-11-01T00:00:00.000Z';
     const WINDOW_END = '2026-11-30T23:59:59.999Z';
     const WINDOW = `startDate=${WINDOW_START}&endDate=${WINDOW_END}`;
+    const FIXTURE_NOTE = 'PP Test sortOrder fixture';
 
     beforeAll(async () => {
       // Three central PAID purchases, distinct on both sort keys at once:
@@ -1608,7 +1636,7 @@ describe('Purchasing & Payables (e2e)', () => {
             purchaseDate,
             paymentStatus: 'PAID',
             accountId: defaultAccountId,
-            note: 'PP Test sortOrder fixture',
+            note: FIXTURE_NOTE,
             items: [
               {
                 rawMaterialId: rawMaterialGulaId,
@@ -1630,7 +1658,11 @@ describe('Purchasing & Payables (e2e)', () => {
         .get(`/api/v1/supplier-purchases?${qs}`)
         .set('Cookie', owner.cookies)
         .expect(200);
-      return (res.body as { data: SupplierPurchaseResponse[] }).data;
+      // Earlier suites create purchases dated "now", which land inside the
+      // fixed window whenever the run date does. Keep only this block's rows.
+      return (res.body as { data: SupplierPurchaseResponse[] }).data.filter(
+        (p) => p.note === FIXTURE_NOTE,
+      );
     }
 
     it('Case 37: GET /supplier-purchases honours sortOrder on purchaseDate', async () => {

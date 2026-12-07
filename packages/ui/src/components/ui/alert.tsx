@@ -8,7 +8,7 @@ const alertVariants = cva(
     variants: {
       variant: {
         default: 'bg-surface-raised text-text-primary border-border-default',
-        info: 'bg-brand-primary/10 text-brand-primary border-brand-primary/30 [&>svg]:text-brand-primary',
+        info: 'bg-brand-primary/10 text-brand-primary-strong border-brand-primary/30 [&>svg]:text-brand-primary-strong',
         success:
           'bg-status-success/10 text-status-success border-status-success/30 [&>svg]:text-status-success',
         warning:

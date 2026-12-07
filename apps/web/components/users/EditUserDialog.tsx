@@ -1,7 +1,7 @@
 'use client';
 
 import * as React from 'react';
-import { useForm, Controller } from 'react-hook-form';
+import { useForm, Controller, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import {
   UpdateUserSchema,
@@ -61,7 +61,6 @@ export function EditUserDialog({
     handleSubmit,
     control,
     reset,
-    watch,
     setValue,
     setError,
     clearErrors,
@@ -76,7 +75,17 @@ export function EditUserDialog({
     },
   });
 
-  const role = watch('role');
+  // DEBT-058: reading `role` with `watch` in the render body makes React Compiler skip this component.
+  const role = useWatch({ control, name: 'role' });
+
+  // Clears the server error during render when the dialog opens for a user,
+  // not in an effect (react-hooks/set-state-in-effect).
+  const openFor = open ? user : null;
+  const [prevOpenFor, setPrevOpenFor] = React.useState(openFor);
+  if (openFor !== prevOpenFor) {
+    setPrevOpenFor(openFor);
+    if (openFor) setServerError(null);
+  }
 
   React.useEffect(() => {
     if (open && user) {
@@ -86,7 +95,6 @@ export function EditUserDialog({
         role: user.role,
         branchId: user.branchId,
       });
-      setServerError(null);
     }
   }, [open, user, reset]);
 

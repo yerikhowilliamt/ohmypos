@@ -102,7 +102,8 @@ Same baseline as Kasync: `pnpm audit` run in CI, dependency updates reviewed bef
 1. Install (pnpm, cached).
 2. `turbo run lint typecheck test build` across the whole repo.
 3. `pnpm audit`.
-4. On merge to main: build and push `web` and `api` images.
+4. `pnpm check:constraints`: fails when a migration drops an ADR-025 composite tenant constraint that is not on its allowlist (DEBT-063). The `e2e` job checks the live schema in `db-constraints.e2e-spec.ts`.
+5. On merge to main: build and push `web` and `api` images.
 
 ## 15. Definition of Done
 
@@ -142,6 +143,7 @@ Code says *what*; comments say *why*; the module README says *how it fits*. Refe
 **Allowed in code:**
 - **TSDoc on exported API** (classes, public methods, exported functions, non-obvious interface fields): one-line summary, then contract-level facts only (preconditions, `@throws`, what it never does). No history, no narrative.
 - **Inline "why" comments** (1–2 lines) only where removing the line or changing it looks safe but is not: a lock, a deliberate `null`, a filter column choice. Cite the ADR if one exists.
+- **Tracker IDs** (`ERR-nnn`, `DEBT-nnn`, `TASK-nnn`) name internal error, tech-debt and task log entries that are not in the repository. A comment states the fact itself and may add the ID as a trailing reference; it never sends the reader to the ID for the reason ("see DEBT-080").
 - **Tooling directives**: `eslint-disable`, `@ts-expect-error`, `prettier-ignore`. Keep the reason on the same line.
 - **SQL trigger/migration comments**: kept, since migrations are immutable history.
 - **`--` comments inside `$queryRaw` template strings** are part of the query text sent to Postgres, not TypeScript comments. Treat edits to them as code changes.

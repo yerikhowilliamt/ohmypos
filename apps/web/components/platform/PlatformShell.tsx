@@ -233,7 +233,7 @@ function PlatformSidebar({ admin }: { admin: PlatformAdminResponse }) {
         >
           <span
             aria-hidden
-            className="flex size-8 shrink-0 items-center justify-center rounded-pill border border-brand-primary/20 bg-brand-primary/10 text-xs font-bold text-brand-primary"
+            className="flex size-8 shrink-0 items-center justify-center rounded-pill border border-brand-primary/20 bg-brand-primary/10 text-xs font-bold text-brand-primary-strong"
           >
             {getInitials(admin.name)}
           </span>

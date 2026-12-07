@@ -251,7 +251,7 @@ export function DashboardClient() {
                 </CardTitle>
                 <Link
                   href="/reports/daily"
-                  className="text-xs text-brand-primary hover:underline inline-flex items-center gap-1"
+                  className="text-xs text-brand-primary-strong hover:underline inline-flex items-center gap-1"
                 >
                   Detail <ArrowRight className="size-3" />
                 </Link>
@@ -321,7 +321,7 @@ export function DashboardClient() {
                 </CardTitle>
                 <Link
                   href="/reports/payment-methods"
-                  className="text-xs text-brand-primary hover:underline inline-flex items-center gap-1"
+                  className="text-xs text-brand-primary-strong hover:underline inline-flex items-center gap-1"
                 >
                   Detail <ArrowRight className="size-3" />
                 </Link>
@@ -394,7 +394,7 @@ export function DashboardClient() {
               </CardTitle>
               <Link
                 href="/reports/top-products"
-                className="text-xs text-brand-primary hover:underline inline-flex items-center gap-1"
+                className="text-xs text-brand-primary-strong hover:underline inline-flex items-center gap-1"
               >
                 Semua <ArrowRight className="size-3" />
               </Link>
@@ -541,7 +541,7 @@ export function DashboardClient() {
                       </p>
                       <Link
                         href="/inventory"
-                        className="text-[11px] text-brand-primary font-medium hover:underline inline-flex items-center gap-1 mt-1.5"
+                        className="text-[11px] text-brand-primary-strong font-medium hover:underline inline-flex items-center gap-1 mt-1.5"
                       >
                         Buka Lembar Kerja Inventaris{' '}
                         <ArrowRight className="size-3" />
@@ -562,7 +562,7 @@ export function DashboardClient() {
                       </p>
                       <Link
                         href="/expenses/payables"
-                        className="text-[11px] text-brand-primary font-medium hover:underline inline-flex items-center gap-1 mt-1.5"
+                        className="text-[11px] text-brand-primary-strong font-medium hover:underline inline-flex items-center gap-1 mt-1.5"
                       >
                         Buka Daftar Utang <ArrowRight className="size-3" />
                       </Link>

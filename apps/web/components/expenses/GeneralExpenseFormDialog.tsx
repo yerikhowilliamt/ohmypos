@@ -32,11 +32,11 @@ import { RadioInput } from '@ohmypos/ui/components/radio-input';
 import { ScopeHint } from '@/components/branches/ScopeHint';
 import {
   useAccounts,
-  useBranches,
   useCategories,
   useCreateLedgerEntry,
   useUpdateLedgerEntry,
 } from '@/hooks/useExpenses';
+import { useBranches } from '@/hooks/useBranches';
 
 interface GeneralExpenseFormDialogProps {
   open: boolean;

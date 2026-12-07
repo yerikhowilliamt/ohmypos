@@ -54,6 +54,11 @@ export class UsersController {
 
   @Patch(':id')
   @ApiOperation({ summary: 'Update a staff user (OWNER only)' })
+  @ApiResponse({
+    status: 400,
+    description:
+      'Invalid role/branch pair, or the change would demote the last active OWNER',
+  })
   update(@Param('id', ParseUUIDPipe) id: string, @Body() dto: UpdateUserDto) {
     return this.usersService.update(id, dto);
   }
@@ -62,6 +67,10 @@ export class UsersController {
   @HttpCode(HttpStatus.OK)
   @ApiOperation({
     summary: 'Deactivate a user and end their session (OWNER only)',
+  })
+  @ApiResponse({
+    status: 400,
+    description: 'The target is the last active OWNER',
   })
   deactivate(@Param('id', ParseUUIDPipe) id: string) {
     return this.usersService.deactivate(id);

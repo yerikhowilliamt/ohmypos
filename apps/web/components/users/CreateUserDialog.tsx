@@ -1,7 +1,7 @@
 'use client';
 
 import * as React from 'react';
-import { useForm, Controller } from 'react-hook-form';
+import { useForm, Controller, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { CreateUserSchema, type CreateUser } from '@ohmypos/api-contracts';
 import { Button } from '@ohmypos/ui/components/button';
@@ -57,12 +57,22 @@ export function CreateUserDialog({
   const [emailEdited, setEmailEdited] = React.useState(false);
   const ownerDomain = currentUser?.email ? domainOf(currentUser.email) : null;
 
+  // Local state resets during render when the dialog opens, not in an effect
+  // (react-hooks/set-state-in-effect): React's "adjust state on prop change".
+  const [prevOpen, setPrevOpen] = React.useState(open);
+  if (open !== prevOpen) {
+    setPrevOpen(open);
+    if (open) {
+      setEmailEdited(false);
+      setServerError(null);
+    }
+  }
+
   const {
     register,
     handleSubmit,
     control,
     reset,
-    watch,
     setValue,
     formState: { errors, isSubmitting },
   } = useForm({
@@ -76,7 +86,8 @@ export function CreateUserDialog({
     },
   });
 
-  const role = watch('role');
+  // DEBT-058: reading `role` with `watch` in the render body makes React Compiler skip this component.
+  const role = useWatch({ control, name: 'role' });
 
   React.useEffect(() => {
     if (open) {
@@ -87,8 +98,6 @@ export function CreateUserDialog({
         role: 'KASIR',
         branchId: null,
       });
-      setEmailEdited(false);
-      setServerError(null);
     }
   }, [open, reset]);
 
