@@ -1,6 +1,6 @@
 'use client';
 
-import { useQuery } from '@tanstack/react-query';
+import { useQueries, useQuery } from '@tanstack/react-query';
 import type {
   CashBalanceResponse,
   DailyIncomeResponse,
@@ -11,6 +11,7 @@ import type {
   TopProductsResponse,
 } from '@ohmypos/api-contracts';
 import { apiFetch } from '@/lib/api';
+import { useBranches } from '@/hooks/useBranches';
 
 export interface ReportFilters {
   startDate: string;
@@ -61,6 +62,35 @@ export function useProfitLoss(filters: ReportFilters, enabled = true) {
       ),
     enabled: enabled && isRangeReady(filters),
   });
+}
+
+/**
+ * One P&L per branch for the Laba Rugi side panel (UI.6). System branches are
+ * included: their costs are central and not allocated to any store (ADR-023).
+ * Shares the cache with `useProfitLoss` for the same branch filter.
+ */
+export function useProfitLossByBranch(filters: ReportFilters, enabled = true) {
+  const branchesQuery = useBranches();
+  const branches = branchesQuery.data ?? [];
+  const results = useQueries({
+    queries: branches.map((branch) => {
+      const branchFilters = { ...filters, branchId: branch.id };
+      return {
+        queryKey: REPORTS_QUERY_KEYS.profitLoss(branchFilters),
+        queryFn: () =>
+          apiFetch<ProfitLossResponse>(
+            `/reports/profit-loss?${buildQueryString(branchFilters)}`,
+          ),
+        enabled: enabled && isRangeReady(branchFilters),
+      };
+    }),
+  });
+  return {
+    branches,
+    results,
+    isLoading: branchesQuery.isLoading || results.some((r) => r.isLoading),
+    isError: branchesQuery.isError || results.some((r) => r.isError),
+  };
 }
 
 export function useProductProfit(filters: ReportFilters, enabled = true) {

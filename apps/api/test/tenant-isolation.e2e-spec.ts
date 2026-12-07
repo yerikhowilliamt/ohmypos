@@ -35,6 +35,8 @@ interface TenantWorld {
   systemBranchId: string;
   accountId: string;
   categoryId: string;
+  /** The OUTFLOW category the in-range MANUAL expense is booked on. */
+  outflowCategoryId: string;
   supplierId: string;
   rawMaterialId: string;
   productId: string;
@@ -254,6 +256,7 @@ describe('Tenant isolation (e2e)', () => {
       systemBranchId: systemBranch.id,
       accountId: account.id,
       categoryId: category.id,
+      outflowCategoryId: outflowCategory.id,
       supplierId: supplier.id,
       rawMaterialId: rawMaterial.id,
       productId: product.id,
@@ -538,6 +541,28 @@ describe('Tenant isolation (e2e)', () => {
       // would make both sides 350000.00.
       expect(Number(totalA)).toBe(Number(a.inflow));
       expect(Number(totalB)).toBe(Number(b.inflow));
+    });
+
+    it('profit-loss opex by category lists only the caller’s categories and money', async () => {
+      // Both tenants book their expense on a category with the SAME name, so a
+      // leak shows up as a foreign id or a summed amount, not a new name.
+      for (const world of [a, b]) {
+        const res = await request(app.getHttpServer())
+          .get(`/api/v1/reports/profit-loss?${RANGE}`)
+          .set('Cookie', world.cookies)
+          .expect(200);
+        const rows = readBody<{
+          operatingExpensesByCategory: { categoryId: string; amount: string }[];
+        }>(res).operatingExpensesByCategory;
+
+        expect(rows).toEqual([
+          {
+            categoryId: world.outflowCategoryId,
+            categoryName: 'Pembelian Bahan Baku',
+            amount: Number(world.expense).toFixed(2),
+          },
+        ]);
+      }
     });
 
     it('daily-income counts only the caller’s money', async () => {

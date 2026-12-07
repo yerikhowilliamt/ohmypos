@@ -90,9 +90,12 @@ cash.netCashFlow = totalInflow − totalOutflow
 | `salesRevenue` | `INFLOW`, `source_type = 'SALE'`, not voided |
 | `otherIncome` | `INFLOW`, `source_type <> 'SALE'` |
 | `operatingExpenses` | `OUTFLOW`, `source_type = 'MANUAL'` |
+| `operatingExpensesByCategory` | same as `operatingExpenses`, `GROUP BY` category, largest first |
 | `cash.materialCashOutflow` | `OUTFLOW`, `source_type IN ('PURCHASE', 'PAYABLE_SETTLEMENT')` |
 
 **Material cash outflow is reported but never subtracted from `netProfit`**, because the same cost is already inside `cogs` for whatever has been sold.
+
+`operatingExpensesByCategory` is a third query with the same `ledgerScope` and the same `OUTFLOW` + `MANUAL` predicate, so its rows always sum to `operatingExpenses`. The join to `categories` repeats `tenant_id` on both sides, because raw SQL does not pass through the tenant extension (ADR-025).
 
 ### Product profit / top products
 
