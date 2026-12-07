@@ -19,24 +19,11 @@ import {
   Sparkles,
 } from 'lucide-react';
 import Image from 'next/image';
-import { useRouter, useSearchParams } from 'next/navigation';
+import { useRouter } from 'next/navigation';
 import { Suspense, useState } from 'react';
 import { useForm } from 'react-hook-form';
+import { SessionEndedNotice } from '@/components/auth/SessionEndedNotice';
 import { apiFetch } from '@/lib/api';
-
-/** Shown when a server page rejected the session (`SESSION_ENDED_LOGIN`, ERR-058). */
-function SessionEndedNotice() {
-  const reason = useSearchParams().get('reason');
-  if (reason !== 'session') return null;
-  return (
-    <p
-      role="status"
-      className="mb-6 rounded-sm border border-border-default bg-surface-muted p-3 text-xs text-text-primary"
-    >
-      Sesi Anda berakhir, silakan masuk lagi.
-    </p>
-  );
-}
 
 /** Tenant login; validated with the shared `LoginSchema`. */
 export default function LoginPage() {
@@ -224,7 +211,7 @@ export default function LoginPage() {
             className="rounded-md border border-border-default bg-surface-raised p-6 shadow-1 sm:p-8"
           >
             <Suspense fallback={null}>
-              <SessionEndedNotice />
+              <SessionEndedNotice className="mb-6" />
             </Suspense>
 
             {attendanceWarning && (

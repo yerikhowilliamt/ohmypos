@@ -35,7 +35,12 @@ export function proxy(request: NextRequest) {
       loginUrl.searchParams.set('next', pathname);
       return NextResponse.redirect(loginUrl);
     }
-    if (hasPlatformSession && isPlatformLogin) {
+    // ERR-058, console side: see the tenant branch below.
+    if (
+      hasPlatformSession &&
+      isPlatformLogin &&
+      !request.nextUrl.searchParams.has('reason')
+    ) {
       return NextResponse.redirect(new URL('/platform', request.url));
     }
     return NextResponse.next();

@@ -13,8 +13,9 @@ import { Label } from '@ohmypos/ui/components/label';
 import { ArrowRight, ShieldAlert, ShieldCheck } from 'lucide-react';
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
-import { useState } from 'react';
+import { Suspense, useState } from 'react';
 import { useForm } from 'react-hook-form';
+import { SessionEndedNotice } from '@/components/auth/SessionEndedNotice';
 import { apiFetch } from '@/lib/api';
 
 /**
@@ -78,6 +79,10 @@ export default function PlatformLoginPage() {
           noValidate
           className="space-y-5 rounded-md border border-border-default bg-surface-raised p-6 shadow-1 sm:p-8"
         >
+          <Suspense fallback={null}>
+            <SessionEndedNotice />
+          </Suspense>
+
           <div className="space-y-2">
             <Label
               htmlFor="email"
