@@ -84,7 +84,8 @@
 
   --color-text-primary: #18181b;
   --color-text-secondary: #52525b;
-  --color-text-tertiary: #8c827a;
+  /* AA on every light surface: 5.07 base, 4.73 muted, 5.62 raised (DEBT-087). */
+  --color-text-tertiary: #6f665e;
   --color-text-inverse: #ffffff;
   --color-text-gold: #c5a880;
 
@@ -300,9 +301,9 @@
 }
 
 /* ==============================================================
- * Dark theme — back-office only (`AppShell`'s `enableDarkMode` gate;
- * POS and shared routes never set `data-theme`, so this block never
- * applies there). Reuses the existing Obsidian surface family as its
+ * Dark theme — every tenant shell (back-office, POS, shared) opts in
+ * through `AppShell`'s `enableDarkMode`; the platform console does not
+ * (design.md §6.6). Reuses the existing Obsidian surface family as its
  * base. Every value below was checked against WCAG 2.2 AA (4.5:1 text,
  * 3:1 non-text) for its dominant usage in this codebase; the
  * pairs and numbers were measured in TASK-053. `--color-text-inverse`
@@ -321,7 +322,8 @@
   /* Text */
   --color-text-primary: #f5f2ec;
   --color-text-secondary: #b8afa0;
-  --color-text-tertiary: #8a8275;
+  /* AA on every dark surface: 5.36 base, 5.62 muted, 4.89 raised (DEBT-087). */
+  --color-text-tertiary: #928a7d;
 
   /* Borders */
   --color-border-default: #2a2e38;

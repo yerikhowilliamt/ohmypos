@@ -169,7 +169,7 @@ color.sidebar            = #1B1813  /* Espresso / back-office sidebar, light the
 ```css
 color.text.primary       = #18181B  /* Rich Charcoal (95% contrast against base) */
 color.text.secondary     = #52525B  /* Warm Slate */
-color.text.tertiary      = #8C827A  /* Muted Warm Stone */
+color.text.tertiary      = #6F665E  /* Muted Warm Stone; AA on base 5.07, muted 4.73, raised 5.62 */
 color.text.inverse       = #FFFFFF  /* Pure White */
 color.text.gold          = #C5A880  /* Metallic Gold Heading / Metric */
 ```
@@ -182,9 +182,9 @@ color.border.gold        = #C5A880  /* Active Selection Gold Border */
 color.focus.ring         = rgba(197, 168, 128, 0.45) /* Champagne Halo */
 ```
 
-### 6.6 Dark Theme — Back-Office Only
+### 6.6 Dark Theme — All Tenant Shells
 
-A dark theme exists for night-shift back-office use (`(back-office)` route group — ADMIN/OWNER only). It is **not** a general dark-mode toggle: POS and the shared routes (profile/help/leave-requests, reachable by KASIR) never render it, by construction — see System Design/AppShell's `enableDarkMode` prop. It reuses the Obsidian surfaces already defined for the POS dark order-panel option (§11.4) as its base and applies under a `[data-theme="dark"]` scope on the back-office shell, not on `<html>`/`<body>`.
+A dark theme exists for night-shift use in all three tenant shells: `(back-office)` (OWNER/ADMIN), `(pos)` (KASIR/OWNER) and `(shared)` (profile, help, leave requests — every role). Each layout opts in with AppShell's `enableDarkMode` prop; the platform console does not. The user toggles it (topbar, or the POS page header) and the choice is kept in a cookie. It reuses the Obsidian surfaces already defined for the POS dark order-panel option (§11.4) as its base and applies under a `[data-theme="dark"]` scope on the shell, not on `<html>`/`<body>`.
 
 ```css
 /* Surfaces */
@@ -196,7 +196,7 @@ color.surface.strong     = #2B2A29  /* Gold-tinted selected state */
 /* Text */
 color.text.primary       = #F5F2EC
 color.text.secondary     = #B8AFA0
-color.text.tertiary      = #8A8275
+color.text.tertiary      = #928A7D  /* AA on base 5.36, muted 5.62, raised 4.89 */
 /* color.text.gold and color.text.inverse are unchanged — gold already
    reads 8:1+ against the new surfaces, and inverse is only used by the
    tooltip chip, which stays a fixed dark surface in both themes. */
@@ -249,7 +249,7 @@ That has one consequence, and it is the whole rule:
 
 **What must not change:** typography, spacing, radius, motion, layout, density, and the *meaning* of any status colour. A theme swap is a change of surface, never of semantics — an operator must not have to re-learn the screen at night.
 
-**Scope.** Only the `(back-office)` shell emits `data-theme`. POS and the shared routes (profile, help, leave requests) never do, so any component reachable by a KASIR must be correct in the light theme with no dark counterpart at all.
+**Scope.** The `(back-office)`, `(pos)` and `(shared)` shells all emit `data-theme`, so every tenant screen — including everything a KASIR reaches — must be correct in both themes. Check KASIR screens (POS, sales history, profile, help, leave requests) in dark as well as light.
 
 **How to check.** A component is theme-safe when a search for literal colours inside it comes back empty:
 

@@ -18,7 +18,7 @@ export function ReconciliationSummaryCards({
 }: ReconciliationSummaryCardsProps) {
   if (isLoading || !summary) {
     return (
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         {[0, 1, 2, 3].map((index) => (
           <Skeleton key={index} className="h-20 w-full" />
         ))}
@@ -28,7 +28,7 @@ export function ReconciliationSummaryCards({
 
   return (
     <div className="space-y-3">
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         {[
           {
             id: 'total',
@@ -60,7 +60,7 @@ export function ReconciliationSummaryCards({
             className: 'text-brand-primary-strong',
           },
         ].map((stat) => (
-          <Card key={stat.id}>
+          <Card key={stat.id} className="gap-0 py-0">
             <CardContent className="p-4">
               <p className="text-xs text-text-tertiary">{stat.label}</p>
               <p
@@ -75,7 +75,7 @@ export function ReconciliationSummaryCards({
       </div>
 
       <div className="grid gap-3 sm:grid-cols-3">
-        <Card>
+        <Card className="gap-0 py-0">
           <CardContent className="p-4">
             <p className="text-xs text-text-tertiary">Saldo Bank (Aktual)</p>
             <p className="numeric mt-1 font-mono text-base font-semibold text-text-primary">
@@ -83,7 +83,7 @@ export function ReconciliationSummaryCards({
             </p>
           </CardContent>
         </Card>
-        <Card>
+        <Card className="gap-0 py-0">
           <CardContent className="p-4">
             <p className="text-xs text-text-tertiary">Saldo Pembukuan</p>
             <p className="numeric mt-1 font-mono text-base font-semibold text-text-primary">
@@ -91,7 +91,7 @@ export function ReconciliationSummaryCards({
             </p>
           </CardContent>
         </Card>
-        <Card>
+        <Card className="gap-0 py-0">
           <CardContent className="p-4">
             <p className="text-xs text-text-tertiary">Selisih</p>
             <p

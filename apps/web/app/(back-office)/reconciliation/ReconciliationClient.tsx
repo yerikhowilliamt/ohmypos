@@ -95,7 +95,6 @@ export function ReconciliationClient() {
     React.useState<BankTransactionResponse | null>(null);
   const [dialogOpen, setDialogOpen] = React.useState(false);
   const [importOpen, setImportOpen] = React.useState(false);
-  const panelRef = React.useRef<HTMLDivElement>(null);
 
   // Reset to page 1 on keystroke, before the debounce, so a stale page is never requested.
   const handleSearchChange = React.useCallback((value: string) => {
@@ -128,19 +127,9 @@ export function ReconciliationClient() {
   }, [search, accountId, status, page, limit, sorting]);
 
   // Stable, so the table's column defs (and the focused button) survive re-renders.
+  // The panel is lg:sticky, so it stays in view while the table scrolls.
   const handleSelect = React.useCallback(
-    (transaction: BankTransactionResponse) => {
-      setSelected(transaction);
-      // shortcut: back-office pages scroll the window, so lg:sticky cannot
-      // hold the panel; scroll it into view instead until the shell lets <main> scroll.
-      const rect = panelRef.current?.getBoundingClientRect();
-      if (rect && (rect.top < 0 || rect.top > window.innerHeight - 120)) {
-        panelRef.current?.scrollIntoView({
-          behavior: 'smooth',
-          block: 'start',
-        });
-      }
-    },
+    (transaction: BankTransactionResponse) => setSelected(transaction),
     [],
   );
 
@@ -301,7 +290,7 @@ export function ReconciliationClient() {
           />
         </div>
 
-        <div ref={panelRef} className="scroll-mt-4 lg:sticky lg:top-4">
+        <div className="lg:sticky lg:top-4">
           <ReconciliationMatchPanel
             transaction={selected}
             onSplit={() => setDialogOpen(true)}
