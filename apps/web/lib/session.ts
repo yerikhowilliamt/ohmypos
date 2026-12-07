@@ -4,6 +4,10 @@ import { redirect } from 'next/navigation';
 import { API_BASE_URL } from './api';
 import { isTheme, THEME_COOKIE_NAME, type Theme } from './theme';
 
+/** Where a server page sends a request whose session the API rejected. The
+ * `reason` keeps `proxy.ts` from bouncing a stale cookie back to `/` (ERR-058). */
+export const SESSION_ENDED_LOGIN = '/login?reason=session';
+
 /** Server-side session lookup via the API (the proxy only sees the cookie). */
 export async function getSession(): Promise<SessionResponse | null> {
   const cookieStore = await cookies();
@@ -31,7 +35,7 @@ export async function requireRole(
   const user = await getSession();
 
   if (!user) {
-    redirect('/login');
+    redirect(SESSION_ENDED_LOGIN);
   }
 
   if (!allowed.includes(user.role)) {

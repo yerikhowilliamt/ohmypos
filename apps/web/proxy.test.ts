@@ -96,6 +96,15 @@ describe('proxy — tenant routes still behave as before', () => {
     expect(redirectTarget(res)).toBe('/');
   });
 
+  // ERR-058: `/` sends a rejected session here with `reason`; bouncing it
+  // back to `/` because the stale cookie still exists looped forever.
+  it('lets /login render when the server ended the session', () => {
+    const res = proxy(
+      requestFor('/login?reason=session', { access_token: 'stale-jwt' }),
+    );
+    expect(redirectTarget(res)).toBeNull();
+  });
+
   it('does NOT accept a platform cookie as a tenant session', () => {
     const res = proxy(
       requestFor('/dashboard', { platform_access_token: 'platform-jwt' }),

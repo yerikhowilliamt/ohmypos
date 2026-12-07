@@ -47,7 +47,14 @@ export function proxy(request: NextRequest) {
     return NextResponse.redirect(loginUrl);
   }
 
-  if (hasSession && isLoginPage) {
+  // ERR-058: the cookie only proves a token exists, not that the API accepts
+  // it. When a server page already rejected the session it sends `reason`, and
+  // bouncing back to `/` from here would loop forever.
+  if (
+    hasSession &&
+    isLoginPage &&
+    !request.nextUrl.searchParams.has('reason')
+  ) {
     return NextResponse.redirect(new URL('/', request.url));
   }
 
