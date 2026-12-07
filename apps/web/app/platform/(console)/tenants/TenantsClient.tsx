@@ -91,9 +91,7 @@ export function TenantsClient() {
     <div className="mx-auto w-full max-w-7xl space-y-6">
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div className="space-y-1">
-          <h1 className="font-serif text-2xl font-semibold text-text-primary">
-            Tenant
-          </h1>
+          <h1 className="text-2xl font-semibold text-text-primary">Tenant</h1>
           <p className="text-sm text-text-secondary">
             Setiap baris adalah satu bisnis dengan data yang terpisah penuh.
           </p>

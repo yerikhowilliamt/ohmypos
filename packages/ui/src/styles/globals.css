@@ -18,20 +18,19 @@
    * Typography
    * ============================================================ */
 
-  /* Luxury Display / Heading typography */
-  --font-serif:
-    var(--font-cormorant-garamond, 'Cormorant Garamond'), 'Cinzel',
-    'Playfair Display', ui-serif, Georgia, serif;
+  /* Headings (h1–h6 and *-title slots, see Base) */
+  --font-heading:
+    var(--font-switzer, 'Switzer'), ui-sans-serif, system-ui, sans-serif;
 
   /* UI typography */
   --font-sans:
-    var(--font-plus-jakarta, 'Plus Jakarta Sans'), 'Plus Jakarta Sans Fallback',
-    ui-sans-serif, system-ui, sans-serif;
+    var(--font-figtree, 'Figtree'), ui-sans-serif, system-ui, sans-serif;
 
-  /* Numeric / financial data */
+  /* Numeric / financial data. Not a monospace face any more: Figtree with
+   * tabular figures (Base) keeps columns aligned. The name stays because
+   * ~150 call sites use `font-mono` to mean "a number". */
   --font-mono:
-    var(--font-jetbrains-mono, 'JetBrains Mono'), ui-monospace, SFMono-Regular,
-    monospace;
+    var(--font-figtree, 'Figtree'), ui-sans-serif, system-ui, sans-serif;
 
   --text-xs: 11px;
   --text-sm: 13px;
@@ -56,7 +55,7 @@
    * fill/border/wash colour, never text on a light surface.
    * `on-primary` is the ink ON a gold fill (7.83:1). It is NOT overridden in
    * the dark block: the fill is identical in both themes, so the ink is too.
-   * `strong` is gold AS TEXT: #8a6534 on light (5.26:1 on #fff, 5.00:1 on
+   * `strong` is gold AS TEXT: #8a6534 on light (5.26:1 on #fff, 4.74:1 on
    * surface-base); dark restores plain gold (8.08:1 on #12151b). */
   --color-brand-on-primary: #18181b;
   --color-brand-primary-strong: #8a6534;
@@ -93,8 +92,8 @@
    * Surface
    * ============================================================ */
 
-  --color-surface-base: #fbf9f5;
-  --color-surface-muted: #f4efeb;
+  --color-surface-base: #f5f3ee;
+  --color-surface-muted: #efebe3;
   --color-surface-raised: #ffffff;
 
   /*
@@ -110,7 +109,7 @@
    * Border
    * ============================================================ */
 
-  --color-border-default: #eae4dc;
+  --color-border-default: #e3ded4;
   --color-border-strong: #d6cdbf;
   --color-border-gold: #c5a880;
 
@@ -132,11 +131,11 @@
   --color-primary-foreground: #ffffff;
 
   /* Secondary surface */
-  --color-secondary: #f4efeb;
+  --color-secondary: #efebe3;
   --color-secondary-foreground: #18181b;
 
   /* Muted */
-  --color-muted: #f4efeb;
+  --color-muted: #efebe3;
   --color-muted-foreground: #8c827a;
 
   /* Accent */
@@ -156,14 +155,14 @@
   --color-popover-foreground: #18181b;
 
   /* Borders / inputs */
-  --color-border: #eae4dc;
-  --color-input: #eae4dc;
+  --color-border: #e3ded4;
+  --color-input: #e3ded4;
 
   /* Focus ring */
   --color-ring: rgba(197, 168, 128, 0.45);
 
   /* Background / foreground */
-  --color-background: #fbf9f5;
+  --color-background: #f5f3ee;
   --color-foreground: #18181b;
 
   /* ============================================================
@@ -388,6 +387,38 @@
 }
 
 /* ==============================================================
+ * Espresso sidebar — light theme only
+ *
+ * The back-office canvas stays light while the sidebar is dark espresso.
+ * The sidebar's children use the general tokens (text-text-primary,
+ * bg-surface-muted, …), so they are re-pointed here for the sidebar
+ * subtree instead of editing every class. Inside a dark-theme wrapper the
+ * dark block above already applies, so this block is skipped there.
+ * Contrast (WCAG 2.2 AA) on #1b1813: primary 14.77:1, secondary 9.91:1,
+ * tertiary 6.90:1, gold 7.83:1, danger 4.52:1; active item #e7cfa6 on
+ * #2e281f 9.64:1.
+ * ============================================================== */
+
+[data-slot='sidebar']:not(:is(.dark, [data-theme='dark']) *) {
+  --color-sidebar: #1b1813;
+  --color-sidebar-foreground: #efeae1;
+  --color-sidebar-accent: #2e281f;
+  --color-sidebar-accent-foreground: #e7cfa6;
+  --color-sidebar-border: #2f2a22;
+
+  --color-surface-raised: #1b1813;
+  --color-surface-muted: #24201a;
+  --color-surface-strong: #2e281f;
+  --color-text-primary: #efeae1;
+  --color-text-secondary: #c9c1b3;
+  --color-text-tertiary: #a8a194;
+  --color-border-default: #2f2a22;
+  --color-brand-primary-strong: #c5a880;
+  --color-brand-primary-soft: #36322f;
+  --color-status-danger: #e5484d;
+}
+
+/* ==============================================================
  * Base
  * ============================================================== */
 
@@ -400,6 +431,21 @@
     font-size: var(--text-md);
     font-weight: 400;
     line-height: 20px;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6,
+  [data-slot$='-title'] {
+    font-family: var(--font-heading);
+  }
+
+  /* `font-mono` is Figtree now (see --font-mono): keep its figures tabular. */
+  .font-mono {
+    font-variant-numeric: tabular-nums;
   }
 
   /*

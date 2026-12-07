@@ -26,7 +26,7 @@ The primary design objective is:
 > **Elevate OhMyPos into a luxury, premium, and high-end elegance business operating system that delivers instant operational speed, quiet luxury aesthetics, and uncompromising financial precision.**
 
 The design language is:
-> **Luxury Hospitality & High-End Retail UI (Dual-Tone Warm Alabaster, Obsidian Slate & Champagne Gold Accents)**
+> **Luxury Hospitality & High-End Retail UI (Warm Stone Canvas, Espresso Sidebar, Obsidian Slate & Champagne Gold Accents)**
 
 ---
 
@@ -35,10 +35,10 @@ The design language is:
 ### Core Principle: *Quiet Luxury Outside, High-Precision Engine Inside.*
 
 The interface conveys understated luxury through:
-- Warm alabaster & ivory surfaces (`#FBF9F5`, `#FFFFFF`) paired with rich obsidian dark accents (`#12151B`)
+- Warm stone canvas and porcelain cards (`#F5F3EE`, `#FFFFFF`) beside a dark espresso sidebar (`#1B1813`), with obsidian dark accents (`#12151B`)
 - Muted champagne gold and warm bronze highlights (`#C5A880`, `#A37D4E`)
-- Crisp hairline borders (`#EAE4DC`) and refined micro-radii (2px–6px)
-- Editorial typography pairing (High-end Display Serif for titles & branding, clean Geometric Sans for UI labels, and Tabular Monospace for financials)
+- Crisp hairline borders (`#E3DED4`) and refined micro-radii (2px–6px)
+- Two-sans typography pairing (Switzer, a crisp neo-grotesk, for headings; Figtree for UI labels, body and tabular financial figures)
 - Restrained, flat elevations without muddy or excessive drop shadows
 - Generous, proportional whitespace and disciplined grid alignment
 
@@ -56,7 +56,7 @@ The interface remains operationally indestructible through:
 ## 3. Product Character & Aesthetic Pillars
 
 ### 3.1 Quiet Luxury & Architectural Restraint
-- **Surfaces:** Warm alabaster canvases, crisp porcelain card elevations, and deep obsidian contrasting panels.
+- **Surfaces:** Warm stone canvases, a dark espresso sidebar, crisp porcelain card elevations, and deep obsidian contrasting panels.
 - **Accents:** Champagne gold (`#C5A880`) and antique bronze (`#A37D4E`) for active states, selection outlines, and luxury badges.
 - **Borders:** Ultra-crisp 1px hairline dividers and subtle metallic/stone borders instead of diffuse shadows.
 - **Avoid:** Bubbly rounded pills, neon saturation, cyan/purple SaaS gradients, glassmorphism, heavy blur, or excessive drop shadows.
@@ -91,16 +91,16 @@ The interface remains operationally indestructible through:
 ---
 ## 5. Typography System
 
-The typography architecture uses a tripartite hierarchy:
-1. **Display & Brand Headings:** *Cormorant Garamond* (or *Cinzel/Playfair* fallback) — confers luxury editorial polish.
-2. **UI Controls, Labels, and Body:** *Plus Jakarta Sans* (or *Inter* fallback) — ensures instant operational readability.
-3. **Financials, Quantities, and Identifiers:** *JetBrains Mono* — guarantees tabular alignment and zero numerical ambiguity.
+The typography uses two families (decided 2026-12-07, replacing Cormorant Garamond, Plus Jakarta Sans and JetBrains Mono):
+1. **Headings:** *Switzer* — every `h1`–`h6` and every `*-title` slot (card, dialog, sheet titles) picks it up from the base layer. Switzer is licensed under the ITF Free Font License, which allows self-hosting but not redistribution from a public repository: the file is gitignored and downloaded by `apps/web/scripts/fetch-fonts.mjs` before `next dev` / `next build`. Never commit the `.woff2`.
+2. **UI Controls, Labels, Body:** *Figtree* — loaded with `next/font/google`, which self-hosts it at build time.
+3. **Financials, Quantities, and Identifiers:** *Figtree* with `tabular-nums` — figures keep a fixed width so columns align. The `font-mono` utility is kept as the "this is a number" marker and now resolves to Figtree with tabular figures.
 
 ### Font Families
 ```css
-font.family.display = 'Cormorant Garamond', 'Cinzel', serif
-font.family.primary = 'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif
-font.family.mono    = 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace
+font.family.heading = 'Switzer', ui-sans-serif, system-ui, sans-serif
+font.family.primary = 'Figtree', ui-sans-serif, system-ui, sans-serif
+font.family.mono    = 'Figtree' + font-variant-numeric: tabular-nums  /* numbers, not a monospace face */
 ```
 
 ### Type Scale
@@ -135,7 +135,7 @@ color.brand.primary      = #C5A880  /* Champagne Gold */
 color.brand.primary.hover= #B3936A  /* Deep Gold */
 color.brand.primary.soft = #F7F2EA  /* Ivory Gold Tint */
 color.brand.on.primary   = #18181B  /* Ink on a gold fill, both themes: 7.83:1 on #C5A880 (6.16:1 on hover) */
-color.brand.primary.strong = #8A6534 light / #C5A880 dark  /* Gold as TEXT: 5.26:1 on #FFFFFF, 5.00:1 on #FBF9F5, 4.68:1 on the 10% gold wash (light); 8.08:1 on #12151B, 6.17:1 on the wash over #1A1E26 (dark) */
+color.brand.primary.strong = #8A6534 light / #C5A880 dark  /* Gold as TEXT: 5.26:1 on #FFFFFF, 4.74:1 on #F5F3EE, 4.68:1 on the 10% gold wash (light); 8.08:1 on #12151B, 6.17:1 on the wash over #1A1E26 (dark) */
 color.brand.secondary    = #A37D4E  /* Warm Antique Bronze */
 color.brand.tertiary     = #1E293B  /* Deep Slate / Charcoal */
 
@@ -154,14 +154,15 @@ color.status.danger      = #B91C1C  /* Deep Crimson */
 color.status.info        = #475569  /* Slate Gray */
 ```
 
-### 6.3 Surfaces & Backgrounds (Dual-Tone Ivory & Obsidian)
+### 6.3 Surfaces & Backgrounds (Warm Stone, Espresso & Obsidian)
 ```css
-color.surface.base       = #FBF9F5  /* Warm Alabaster / Main Page Canvas */
-color.surface.muted      = #F4EFEB  /* Soft Ivory / Secondary Sections */
+color.surface.base       = #F5F3EE  /* Warm Stone / Main Page Canvas */
+color.surface.muted      = #EFEBE3  /* Sunken Stone / Secondary Sections */
 color.surface.raised     = #FFFFFF  /* Pure Porcelain / Elevated Cards & Tables */
 color.surface.strong     = #F7F2EA  /* Selected / Active Tint */
 color.surface.dark       = #12151B  /* Obsidian Slate / Dark Mode & POS Order Rail */
 color.surface.dark.raised= #1A1E26  /* Elevated Obsidian Container */
+color.sidebar            = #1B1813  /* Espresso / back-office sidebar, light theme (§10.2) */
 ```
 
 ### 6.4 Text Tokens
@@ -175,7 +176,7 @@ color.text.gold          = #C5A880  /* Metallic Gold Heading / Metric */
 
 ### 6.5 Borders & Rings
 ```css
-color.border.default     = #EAE4DC  /* Hairline Warm Stone Border */
+color.border.default     = #E3DED4  /* Hairline Warm Stone Border */
 color.border.strong      = #D6CDBF  /* Defined Border / Table Headers */
 color.border.gold        = #C5A880  /* Active Selection Gold Border */
 color.focus.ring         = rgba(197, 168, 128, 0.45) /* Champagne Halo */
@@ -322,11 +323,12 @@ Motion exists to communicate a state change, never to decorate.
 ## 10. Application Shell & Navigation
 
 ### 10.1 Desktop Layout Anatomy
-- **Backoffice:** Fixed Warm Alabaster Sidebar (≈ 220px) + Compact Topbar (≈ 50px) + Content Canvas.
+- **Backoffice:** Fixed Espresso Sidebar (≈ 220px) + Compact Topbar (≈ 50px) + Content Canvas.
 - **POS / Sales Entry:** Three-Zone Full-Height Layout (Sidebar / Product Discovery / Obsidian Order Panel).
 
 ### 10.2 Sidebar Specifications
-- **Surface:** `color.surface.raised` or `color.surface.base`, with a right hairline border (`color.border.default`).
+- **Surface:** Espresso `#1B1813` in the light theme, on the light canvas. The sidebar subtree re-points the general tokens (`text.primary` `#EFEAE1`, `text.secondary` `#C9C1B3`, `text.tertiary` `#A8A194`, `surface.muted` `#24201A`, `border.default` `#2F2A22`, gold as text `#C5A880`) so its children need no sidebar-specific classes; the block lives in `globals.css` ("Espresso sidebar"). The dark theme keeps its own Obsidian sidebar (§6.6).
+- **Grouping:** Items sit under section labels — Operasional, Keuangan, Pengaturan. A section with no item for the current role is not rendered.
 - **Brand Mark:** Display font in `color.text.primary` with a `color.brand.primary` emblem.
 - **Active Navigation Item:**
   - Background: `color.surface.strong`
@@ -367,7 +369,7 @@ Motion exists to communicate a state change, never to decorate.
 ### 11.2 Product Grid & Cards
 - **Card Surface:** `color.surface.raised` with a 1px `color.border.default` border.
 - **Image Frame:** 1:1 or 4:3 ratio with crisp, edge-to-edge photography and subtle warm grading.
-- **Typography:** Product Title in *Plus Jakarta Sans*, Price in *JetBrains Mono* in `color.text.gold` or `color.text.primary`.
+- **Typography:** Product Title in *Figtree*, Price in *Figtree* tabular figures in `color.text.gold` or `color.text.primary`.
 - **Active / Selected State:** 1.5px `color.border.gold` outline.
 - **Add Product Card:** First slot in grid with a dashed `color.border.strong` border and a centred `color.brand.primary` "+" icon.
 
@@ -378,7 +380,7 @@ Motion exists to communicate a state change, never to decorate.
 
 ### 11.4 Order Panel (Right Rail)
 - May use `color.surface.dark` (Obsidian Slate) or `color.surface.raised` (Crisp Warm Ivory).
-- **Line Items:** Product thumbnail, quantity stepper, unit price, and JetBrains Mono line total.
+- **Line Items:** Product thumbnail, quantity stepper, unit price, and a tabular-figure line total.
 - **Summary:** Subtotal, Service Tax (10%), and prominent Total Amount.
 - **Payment Method:** Sleek select box (Cash, Card, QRIS, Bank Transfer).
 - **Primary CTA ("Make Order"):** Full-width, high-contrast — `color.brand.primary` fill, or `color.text.primary` fill with a `color.border.gold` border.
@@ -389,9 +391,9 @@ Motion exists to communicate a state change, never to decorate.
 ## 12. Backoffice Data Tables & Financial Screens
 
 ### 12.1 Data Table Rules
-- **Header:** Uppercase 11px *Plus Jakarta Sans* (`font-semibold`, tracking-wide) on `color.surface.muted`, with a `color.border.strong` bottom divider.
+- **Header:** Uppercase 11px *Figtree* (`font-semibold`, tracking-wide) on `color.surface.muted`, with a `color.border.strong` bottom divider.
 - **Rows:** Subtle hover state (`color.surface.base`), 1px `color.border.default` bottom divider.
-- **Numbers & Dates:** Right-aligned *JetBrains Mono* (`tabular-nums`).
+- **Numbers & Dates:** Right-aligned, `tabular-nums` (`font-mono`).
 - **Sticky Column:** Primary identifier (e.g. Product Name, Transaction Ref) remains sticky on horizontal overflow.
 
 ### 12.2 Signature Flow Indicator
@@ -401,7 +403,7 @@ Used across all revenue, expense, and reconciliation displays:
 
 ### 12.3 Bank Reconciliation Split-Allocation
 - Visual balance check: Total Amount = Allocated + Remaining.
-- Remaining amount in *JetBrains Mono* highlighted in amber if unallocated, emerald when zero.
+- Remaining amount in tabular figures, highlighted in amber if unallocated, emerald when zero.
 - Prevents invalid allocations with clean inline alerts.
 
 ### 12.4 Pagination
@@ -410,11 +412,11 @@ Applies to every table whose rows are fetched one page at a time from the API.
 
 - **Footer placement:** Inside the table container, separated by a 1px hairline (`color.border.default`) — never a floating bar and never below the card. Padding `16px`.
 - **Always rendered.** A single-page or empty result still shows the footer. An invisible control cannot be distinguished from one that was never built, which makes the feature unverifiable by looking at the screen.
-- **Caption (left):** States the row **range**, not merely the total — `Menampilkan 26–50 dari 62 transaksi`. The operator must be able to say exactly which rows are on screen. Label text in *Plus Jakarta Sans* `font.size.xs` / `color.text.secondary`; every numeral in *JetBrains Mono* with `tabular-nums` and `color.text.primary`, so digits do not shift width between pages (§5). Empty result reads `Tidak ada <noun>`.
-- **Page indicator (right):** `2 / 3` in *JetBrains Mono*, `tabular-nums`. The current page takes `600 (Semibold)` at `color.text.primary` with a 1px champagne-gold underline (`color.border.gold`); the total takes `color.text.tertiary`.
+- **Caption (left):** States the row **range**, not merely the total — `Menampilkan 26–50 dari 62 transaksi`. The operator must be able to say exactly which rows are on screen. Label text in *Figtree* `font.size.xs` / `color.text.secondary`; every numeral with `tabular-nums` (`font-mono`) and `color.text.primary`, so digits do not shift width between pages (§5). Empty result reads `Tidak ada <noun>`.
+- **Page indicator (right):** `2 / 3` with `tabular-nums`. The current page takes `600 (Semibold)` at `color.text.primary` with a 1px champagne-gold underline (`color.border.gold`); the total takes `color.text.tertiary`.
   - **Gold is an accent here, never the text colour.** `#C5A880` measures **2.26:1** against porcelain and `#A37D4E` measures 3.75:1 — both below the 4.5:1 §22 Accessibility & Compliance requires of text. Active-state gold on small numerals must be carried by a border, underline, or fill, not by the glyph.
 - **Controls:** Chevron icon buttons (`variant="outline"`, `size="icon-sm"`, `radius.sm`) flanking the indicator — not full-word buttons, which are visually heavy for a table footer (§3.1 architectural restraint). Each carries an explicit `aria-label` (`Halaman sebelumnya` / `Halaman berikutnya`); they are disabled, never hidden, at the first and last page.
-- **Rows-per-page selector:** A compact select sits in the table's **toolbar row**, right-aligned beside the Export button — both are controls over the whole table, whereas the footer reports the page currently shown. Fixed options **10 / 25 / 50**, numerals in *JetBrains Mono*; trigger height matches the Export button (24px) so the toolbar keeps one baseline, `radius.sm`, `aria-label="Jumlah baris per halaman"`. A free-text row count is not offered: the API caps `limit` at 100, and an unconstrained field invites values it rejects.
+- **Rows-per-page selector:** A compact select sits in the table's **toolbar row**, right-aligned beside the Export button — both are controls over the whole table, whereas the footer reports the page currently shown. Fixed options **10 / 25 / 50**, numerals in tabular figures; trigger height matches the Export button (24px) so the toolbar keeps one baseline, `radius.sm`, `aria-label="Jumlah baris per halaman"`. A free-text row count is not offered: the API caps `limit` at 100, and an unconstrained field invites values it rejects.
   - The selector reads its value from the server's `meta.limit`, never from a separate copy of the state, so the control can never disagree with the rows on screen.
   - Changing it **must** reset to page 1. Page 5 of a 10-row paging is not page 5 of a 50-row one, and keeping the number can land the operator past the end of the result.
 - **Default page size:** **10 rows** on every paginated table, so the first screen stays scannable and the control is discoverable from the outset; the operator widens it when they want density. Master-data tables are not paginated at all — their volume does not warrant it, and full client-side search and sort are worth more there.
@@ -594,7 +596,7 @@ The product's stated objective includes *uncompromising financial precision* (§
 
 - **Absent is not zero.** A missing, empty, or unparseable value renders as an em dash `—`, never `0`, `NaN`, or a blank cell. Zero renders as zero.
 - **The business day is Asia/Jakarta (WIB), not the browser's zone.** Every report range is pinned to it, so a device with a stale timezone must not be able to disagree about which day a sale belongs to.
-- **Every numeral in the interface is *JetBrains Mono* with `tabular-nums`** (§5) — money, quantities, dates, identifiers, counts, page indicators. Serif is never used for numeric data (§25).
+- **Every numeral in the interface uses `tabular-nums`** (`font-mono`, §5) — money, quantities, dates, identifiers, counts, page indicators. The heading face (Switzer) is never used for numeric columns.
 - Amounts that can legitimately be negative (gross profit, net cash flow) take the sign-based Flow Indicator rather than a direction enum (§12.2).
 
 ---
@@ -652,6 +654,6 @@ Interactive elements must support mouse, keyboard, and — where the surface is 
 2. Heavy drop shadows, multi-colored glow, or blur-heavy glassmorphism.
 3. Giant rounded pills (>12px radius) on cards, inputs, tables, or buttons.
 4. Generic unstyled default library components.
-5. Inconsistent typography (mixing unapproved fonts or using serif for numeric data).
+5. Inconsistent typography (mixing unapproved fonts, or numbers without `tabular-nums`).
 
 ---
