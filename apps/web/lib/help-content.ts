@@ -1009,6 +1009,25 @@ export const HELP_SECTIONS: HelpSection[] = [
       },
     ],
   },
+  {
+    id: 'poin-karyawan',
+    title: 'Poin Karyawan',
+    summary: 'Memberi atau mengurangi poin kasir, dan melihat peringkatnya.',
+    category: 'bisnis',
+    roles: ['OWNER'],
+    covers: ['/business/points'],
+    keywords: ['poin', 'peringkat', 'ranking', 'penilaian', 'kasir'],
+    blocks: [
+      {
+        kind: 'text',
+        body: 'Buka Bisnis > Poin Karyawan. Klik "Beri / kurangi" pada baris kasir, isi jumlah poin (pakai tanda minus untuk mengurangi, maksimal 1000 per entri) dan alasannya. Saldo boleh minus dan tidak direset.',
+      },
+      {
+        kind: 'text',
+        body: 'Poin yang sudah disimpan tidak bisa diubah atau dihapus. Kalau salah input, beri entri lawan, misalnya -10 untuk membatalkan +10. Semua entri tercatat di "Riwayat". Kasir nonaktif tidak tampil di peringkat. Poin hanya untuk penilaian, tidak bisa ditukar uang.',
+      },
+    ],
+  },
 ];
 
 export function getHelpSections(role: UserRole): HelpSection[] {

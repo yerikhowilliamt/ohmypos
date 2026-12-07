@@ -273,6 +273,18 @@ The three snapshot columns are why editing a material's packaging is safe: a his
 
 Constraint: unique(`rawMaterialId`, `periodMonth`).
 
+### `EmployeePointEntry` (ADR-027)
+| Field | Type | Notes |
+|---|---|---|
+| id | uuid (PK) | |
+| userId | uuid (FK → User) | the `KASIR` receiving the points |
+| delta | Int | non-zero, within ±1000 (DB check `employee_point_entries_delta_check`); may be negative |
+| reason | String | required, ≤200 characters |
+| givenByUserId | uuid (FK → User) | the `OWNER` who recorded it |
+| createdAt | DateTime | |
+
+Append-only: never updated or deleted. A correction is a new entry with the opposite `delta`, and a balance is `SUM(delta)` at query time, so it may go below zero.
+
 ## 3a. Tenancy Entities (v2 — ADR-025)
 
 ### `Tenant`
@@ -310,9 +322,9 @@ Deliberately **not** a row in `users` and **not** a `UserRole` member. That is w
 
 ### `tenantId` on every business entity
 
-All 23 business entities gain `tenantId TEXT NOT NULL` with an FK to `Tenant` (`onDelete: Restrict`) — **including child tables** (`SaleItem`, `RecipeItem`, `SupplierPurchaseItem`, `Allocation`, `AttendanceRecord`) where it is redundant against the parent. The redundancy is deliberate: a uniform column is what lets the Prisma filter be one `$allModels` rule with no special cases.
+All 24 business entities gain `tenantId TEXT NOT NULL` with an FK to `Tenant` (`onDelete: Restrict`) — **including child tables** (`SaleItem`, `RecipeItem`, `SupplierPurchaseItem`, `Allocation`, `AttendanceRecord`) where it is redundant against the parent. The redundancy is deliberate: a uniform column is what lets the Prisma filter be one `$allModels` rule with no special cases.
 
-Consistency between a child's `tenantId` and its parent's is enforced by composite foreign keys — 13 parent tables carry `UNIQUE (id, tenant_id)`, and 35 child FKs reference `(id, tenant_id)`, all `DEFERRABLE INITIALLY DEFERRED` so they settle after the existing `CASCADE`/`SET NULL` actions. Two columns are outside this protection because they are polymorphic by design and carry no FK at all: `LedgerEntry.sourceId` and `StockMovement.referenceId`.
+Consistency between a child's `tenantId` and its parent's is enforced by composite foreign keys — 13 parent tables carry `UNIQUE (id, tenant_id)`, and 37 child FKs reference `(id, tenant_id)` (35 from ADR-025's migration, 2 from `EmployeePointEntry`), all `DEFERRABLE INITIALLY DEFERRED` so they settle after the existing `CASCADE`/`SET NULL` actions. Two columns are outside this protection because they are polymorphic by design and carry no FK at all: `LedgerEntry.sourceId` and `StockMovement.referenceId`.
 
 Uniqueness moves to `@@unique([tenantId, name])` on `Category`, `Branch`, `RawMaterial`, `Product`, `Supplier`, and to `@@unique([tenantId, idempotencyKey])` on `Sale`, `SupplierPurchase`, `PayableSettlement`. Two stay globally unique on purpose: `User.email` (one email = one account = one tenant, which keeps the login flow untouched) and `Device.activationCode` (activation happens before any tenant context exists).
 
@@ -329,6 +341,7 @@ Uniqueness moves to `@@unique([tenantId, name])` on `Category`, `Branch`, `RawMa
 - `Supplier` 1—* `SupplierPurchase`
 - `SupplierPurchase` 1—* `SupplierPurchaseItem`, `SupplierPurchase` 0..1—1 `Payable`, `SupplierPurchase` 0..1—1 `LedgerEntry`
 - `Payable` 1—* `PayableSettlement` *—1 `LedgerEntry`
+- `User` 1—* `EmployeePointEntry` (receiver), `User` 1—* `EmployeePointEntry` (giver) (ADR-027)
 - **(v2)** `Tenant` 1—* every business entity listed above; `Tenant` 1—1 `BusinessProfile`
 - **(v2)** `PlatformAdmin` 1—* `ImpersonationSession` *—1 `Tenant`
 

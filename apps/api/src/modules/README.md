@@ -23,6 +23,7 @@ This is the catalog of every backend module. Larger modules have their own `READ
 | `branches` | Outlets, main store, system branch | below |
 | `devices` | POS terminal registry, attendance | below |
 | `leave-requests` | Leave (cuti) | below |
+| `employee-points` | Employee points (poin karyawan) | below |
 | `accounts` | Cash/bank/e-wallet accounts | below |
 | `suppliers`, `categories`, `business-profile` | Simple master data | below |
 | `health`, `metrics` | Operations | below |
@@ -68,6 +69,14 @@ All routes are **`OWNER` only**, including activation.
 | `GET /leave-requests`, `PATCH /:id/approve`, `PATCH /:id/reject` | `OWNER` |
 
 A month filter matches by **overlap**, not containment: leave running 28 Feb to 3 Mar appears in both months.
+
+## Employee points (ADR-027)
+
+| Endpoint | Roles |
+|---|---|
+| `POST /employee-points`, `GET /employee-points/leaderboard`, `GET /employee-points?userId=` | `OWNER` |
+
+**Append-only**: there is no update or delete route. A correction is a new entry with the opposite `delta`, and a balance is always `SUM(delta)`, so it may go negative. Only an active `KASIR` can receive points (400 otherwise, 404 for another tenant's user). The leaderboard lists every active `KASIR`, with 0 when they have no entry yet. `delta` (non-zero, ±1000) is enforced both in Zod and by the DB check `employee_point_entries_delta_check`.
 
 ## Accounts
 

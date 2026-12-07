@@ -92,7 +92,18 @@ describe('getNavItems', () => {
       { href: '/business/devices', label: 'Perangkat' },
       { href: '/business/devices/attendance', label: 'Log Absensi' },
       { href: '/business/leave-requests', label: 'Cuti' },
+      { href: '/business/points', label: 'Poin Karyawan' },
     ]);
+  });
+
+  it('shows Poin Karyawan to OWNER only (ADR-027)', () => {
+    const hrefsOf = (role: 'KASIR' | 'ADMIN') =>
+      getNavItems(role).flatMap((item) => [
+        item.href,
+        ...(item.children ?? []).map((child) => child.href),
+      ]);
+    expect(hrefsOf('KASIR')).not.toContain('/business/points');
+    expect(hrefsOf('ADMIN')).not.toContain('/business/points');
   });
 
   it('does not expose /dashboard to ADMIN or KASIR', () => {

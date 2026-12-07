@@ -39,6 +39,7 @@ This directory holds the decisions that are expensive to reverse or that correct
 | [ADR-024](0024-purchases-are-entered-in-the-supplier-s-pack-unit-at-a.md) | Purchases are entered in the supplier's pack unit at a total price; the latest purchase sets the live material cost; waste is a per-product HPP allowance | Accepted |
 | [ADR-025](0025-multi-tenancy-via-a-shared-database-with-a-tenantid.md) | Multi-tenancy via a shared database with a `tenantId` discriminator, and a separate `PlatformAdmin` identity | Accepted |
 | [ADR-026](0026-bca-e-statement-pdf-import-and-the-geometry-rules-a-second.md) | BCA e-statement PDF import, and the geometry rules a second issuer forces | Accepted |
+| [ADR-027](0027-employee-points-are-an-append-only-owner-given-ledger.md) | Employee points are an append-only, Owner-given ledger, never converted to money | Accepted |
 
 ## Conventions
 

@@ -23,6 +23,7 @@ import { BranchesModule } from './modules/branches/branches.module';
 import { CategoriesModule } from './modules/categories/categories.module';
 import { DevicesModule } from './modules/devices/devices.module';
 import { LeaveRequestsModule } from './modules/leave-requests/leave-requests.module';
+import { EmployeePointsModule } from './modules/employee-points/employee-points.module';
 import { ImportModule } from './modules/import/import.module';
 import { LedgerEntriesModule } from './modules/ledger-entries/ledger-entries.module';
 import { MatchingModule } from './modules/matching/matching.module';
@@ -101,6 +102,7 @@ const EnvSchema = z.object({
     BranchesModule,
     DevicesModule,
     LeaveRequestsModule,
+    EmployeePointsModule,
     LedgerEntriesModule,
     ImportModule,
     AllocationModule,
