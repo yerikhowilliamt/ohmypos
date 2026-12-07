@@ -334,6 +334,10 @@ model User {
   leaveRequests         LeaveRequest[] @relation("LeaveRequestUser")
   reviewedLeaveRequests LeaveRequest[] @relation("LeaveRequestReviewer")
 
+  /// Points received (as KASIR) and points given (as OWNER), ADR-027.
+  pointEntries      EmployeePointEntry[] @relation("EmployeePointUser")
+  givenPointEntries EmployeePointEntry[] @relation("EmployeePointGiver")
+
   /// BranchScopeGuard filters on this for every KASIR-scoped request (ERD §6).
   @@index([branchId])
   @@index([tenantId])
@@ -866,6 +870,35 @@ model LeaveRequest {
   @@map("leave_requests")
 }
 
+/// Append-only (ADR-027): never updated or deleted; a correction is a new
+/// entry with the opposite delta. A balance is SUM(delta) at query time.
+model EmployeePointEntry {
+  id String @id @default(uuid())
+
+  /// Set by the tenant extension (ADR-025). `@default("")` is a typing device only; see prisma/README.md.
+  tenantId String @default("") @map("tenant_id")
+  tenant   Tenant @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+
+  /// The KASIR receiving the points.
+  userId String @map("user_id")
+
+  /// Non-zero, may be negative; the balance may go below zero.
+  delta  Int
+  reason String
+
+  /// The OWNER who recorded the entry.
+  givenByUserId String @map("given_by_user_id")
+
+  createdAt DateTime @default(now()) @map("created_at")
+
+  user    User @relation("EmployeePointUser", fields: [userId], references: [id], onDelete: Restrict)
+  givenBy User @relation("EmployeePointGiver", fields: [givenByUserId], references: [id], onDelete: Restrict)
+
+  @@index([userId])
+  @@index([tenantId])
+  @@map("employee_point_entries")
+}
+
 /// Business profile configuration — single record for business name, logo, and address.
 model BusinessProfile {
   id String @id @default(uuid())
@@ -926,6 +959,7 @@ model Tenant {
   devices               Device[]
   attendanceRecords     AttendanceRecord[]
   leaveRequests         LeaveRequest[]
+  employeePointEntries  EmployeePointEntry[]
   businessProfile       BusinessProfile?
   impersonationSessions ImpersonationSession[]
 

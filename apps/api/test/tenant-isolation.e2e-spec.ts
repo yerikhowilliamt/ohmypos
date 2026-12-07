@@ -31,6 +31,8 @@ interface TenantWorld {
   prisma: PrismaService;
   cookies: string[];
   ownerId: string;
+  /** A KASIR holding one point entry (ADR-027). */
+  kasirId: string;
   branchId: string;
   systemBranchId: string;
   accountId: string;
@@ -194,6 +196,25 @@ describe('Tenant isolation (e2e)', () => {
       },
     });
 
+    // One KASIR with one point entry, so the employee-points routes have a row to leak.
+    const kasir = await prisma.user.create({
+      data: {
+        name: 'Kasir',
+        email: `kasir-${slug}@test.local`,
+        passwordHash: 'x',
+        role: 'KASIR',
+        branchId: branch.id,
+      },
+    });
+    await prisma.employeePointEntry.create({
+      data: {
+        userId: kasir.id,
+        delta: 10,
+        reason: 'Sama',
+        givenByUserId: owner.id,
+      },
+    });
+
     // product-profit and top-products read `sale_items`, which a bare ledger
     // entry never touches. The sale is written through the scoped client, not
     // POST /sales: what is under test is the raw SQL in reports.service.ts, and
@@ -252,6 +273,7 @@ describe('Tenant isolation (e2e)', () => {
       prisma,
       cookies: res.get('Set-Cookie') ?? [],
       ownerId: owner.id,
+      kasirId: kasir.id,
       branchId: branch.id,
       systemBranchId: systemBranch.id,
       accountId: account.id,
@@ -358,6 +380,35 @@ describe('Tenant isolation (e2e)', () => {
         );
       expect(pick(resA)).toEqual([a.rawMaterialId]);
       expect(pick(resB)).toEqual([b.rawMaterialId]);
+    });
+
+    it('/employee-points — leaderboard, history and grants stay in the tenant (ADR-027)', async () => {
+      // Its own case: the leaderboard keys rows on `userId`, and history needs a `userId`.
+      const leaderboard = async (w: TenantWorld) =>
+        readBody<{ userId: string }[]>(
+          await request(app.getHttpServer())
+            .get('/api/v1/employee-points/leaderboard')
+            .set('Cookie', w.cookies)
+            .expect(200),
+        ).map((row) => row.userId);
+      expect(await leaderboard(a)).toEqual([a.kasirId]);
+      expect(await leaderboard(b)).toEqual([b.kasirId]);
+
+      const historyTotal = async (w: TenantWorld, userId: string) =>
+        readBody<{ meta: { total: number } }>(
+          await request(app.getHttpServer())
+            .get(`/api/v1/employee-points?userId=${userId}`)
+            .set('Cookie', w.cookies)
+            .expect(200),
+        ).meta.total;
+      expect(await historyTotal(a, a.kasirId)).toBe(1);
+      expect(await historyTotal(a, b.kasirId)).toBe(0);
+
+      await request(app.getHttpServer())
+        .post('/api/v1/employee-points')
+        .set('Cookie', a.cookies)
+        .send({ userId: b.kasirId, delta: 5, reason: 'x' })
+        .expect(404);
     });
 
     it('returns each tenant its OWN rows, not an empty list', async () => {

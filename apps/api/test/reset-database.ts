@@ -45,6 +45,7 @@ export async function resetDatabase(
   await prisma.recipeItem.deleteMany({});
   await prisma.product.deleteMany({});
   await prisma.rawMaterial.deleteMany({});
+  await prisma.employeePointEntry.deleteMany({});
   await prisma.leaveRequest.deleteMany({});
   await prisma.attendanceRecord.deleteMany({});
   await prisma.device.deleteMany({});

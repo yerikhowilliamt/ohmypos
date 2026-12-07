@@ -182,6 +182,7 @@ const NAV_ITEMS: Record<UserRole, SectionedNavItem[]> = {
         { href: '/business/devices', label: 'Perangkat' },
         { href: '/business/devices/attendance', label: 'Log Absensi' },
         { href: '/business/leave-requests', label: 'Cuti' },
+        { href: '/business/points', label: 'Poin Karyawan' },
       ],
     },
     {
