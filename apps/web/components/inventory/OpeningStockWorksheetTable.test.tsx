@@ -290,4 +290,37 @@ describe('OpeningStockWorksheetTable component', () => {
       screen.queryByTestId(`opname-conversion-${mockRows[0].rawMaterialId}`),
     ).toBeNull();
   });
+
+  it("shows the difference against last period's carry-forward", async () => {
+    render(
+      <OpeningStockWorksheetTable
+        periodMonth="2026-08"
+        rows={mockRows}
+        onSubmit={vi.fn()}
+      />,
+    );
+    const kopi = screen.getByTestId(
+      'opening-difference-11111111-1111-4111-8111-111111111111',
+    );
+    const susu = screen.getByTestId(
+      'opening-difference-22222222-2222-4222-8222-222222222222',
+    );
+
+    // Declared 12 against a carry-forward of 10, not against itself.
+    await waitFor(() => expect(kopi).toHaveTextContent('+2 kg'));
+    expect(kopi).toHaveClass('text-accent-inflow');
+    // Nothing counted yet.
+    expect(susu).toHaveTextContent('—');
+
+    fireEvent.change(screen.getByLabelText('Stok fisik Susu UHT Fresh'), {
+      target: { value: '3.5' },
+    });
+    await waitFor(() => expect(susu).toHaveTextContent('−1,5 liter'));
+    expect(susu).toHaveClass('text-accent-outflow');
+
+    fireEvent.change(screen.getByLabelText('Stok fisik Susu UHT Fresh'), {
+      target: { value: '5' },
+    });
+    await waitFor(() => expect(susu).toHaveTextContent(/^0 liter$/));
+  });
 });

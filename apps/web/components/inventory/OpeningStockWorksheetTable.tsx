@@ -1,7 +1,7 @@
 'use client';
 
 import * as React from 'react';
-import { useForm, useFieldArray, Controller } from 'react-hook-form';
+import { useForm, useFieldArray, useWatch, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import {
   UpsertOpeningStockSchema,
@@ -21,6 +21,7 @@ import { Button } from '@ohmypos/ui/components/button';
 import { Badge } from '@ohmypos/ui/components/badge';
 import { CurrencyInput } from '@ohmypos/ui/components/currency-input';
 import { formatQuantity, toQuantityInputValue } from '@/lib/formatters';
+import { getFlowIndicatorClasses } from '@/lib/vocabulary';
 import { Lock, Save, AlertCircle, CheckCircle2 } from 'lucide-react';
 
 interface OpeningStockWorksheetTableProps {
@@ -35,6 +36,16 @@ function carryForwardPlaceholder(carryForward: string | undefined): string {
   const plain = toQuantityInputValue(carryForward);
   if (plain === '' || plain.startsWith('-')) return '0';
   return plain;
+}
+
+/** Count minus last period's carry-forward, 4dp; null while the count is blank or not a number. */
+function countDifference(
+  count: string | undefined,
+  carryForward: string | undefined,
+): number | null {
+  if (!count?.trim() || carryForward === undefined) return null;
+  const diff = Number(count) - Number(carryForward);
+  return Number.isFinite(diff) ? Math.round(diff * 1e4) / 1e4 : null;
 }
 
 export function OpeningStockWorksheetTable({
@@ -56,6 +67,8 @@ export function OpeningStockWorksheetTable({
       entries: [],
     },
   });
+
+  const watchedEntries = useWatch({ control, name: 'entries' });
 
   const { fields } = useFieldArray({
     control,
@@ -151,18 +164,21 @@ export function OpeningStockWorksheetTable({
           <Table>
             <TableHeader>
               <TableRow className="bg-surface-muted/50 hover:bg-surface-muted/50">
-                <TableHead className="font-semibold text-text-primary w-[30%] min-w-[180px]">
+                <TableHead className="font-semibold text-text-primary w-[24%] min-w-[180px]">
                   Bahan Baku
                 </TableHead>
                 <TableHead className="font-semibold text-text-primary w-[12%] min-w-[80px]">
                   Satuan Stok
                 </TableHead>
-                <TableHead className="font-semibold text-text-primary text-right w-[18%] min-w-[140px]">
+                <TableHead className="font-semibold text-text-primary text-right w-[14%] min-w-[140px]">
                   Sisa Periode Lalu
                 </TableHead>
                 <TableHead className="font-semibold text-text-primary w-[20%] min-w-[150px]">
                   Stok Fisik Awal (satuan stok){' '}
                   <span className="text-status-danger">*</span>
+                </TableHead>
+                <TableHead className="font-semibold text-text-primary text-right w-[12%] min-w-[100px]">
+                  Selisih
                 </TableHead>
                 <TableHead className="font-semibold text-text-primary w-[20%] min-w-[160px]">
                   Harga Satuan
@@ -173,7 +189,7 @@ export function OpeningStockWorksheetTable({
               {fields.length === 0 ? (
                 <TableRow>
                   <TableCell
-                    colSpan={5}
+                    colSpan={6}
                     className="h-32 text-center text-text-tertiary"
                   >
                     Tidak ada data bahan baku ditemukan.
@@ -184,6 +200,10 @@ export function OpeningStockWorksheetTable({
                   const meta = rowMetaById.get(field.rawMaterialId);
                   const isDeclared = meta?.declaredQuantity !== null;
                   const rowError = errors.entries?.[index];
+                  const difference = countDifference(
+                    watchedEntries?.[index]?.quantity,
+                    meta?.carryForwardQuantity,
+                  );
 
                   return (
                     <TableRow
@@ -260,7 +280,23 @@ export function OpeningStockWorksheetTable({
                         />
                       </TableCell>
 
-                      {/* 5. Harga Satuan (Conditional Input or Locked Badge) */}
+                      {/* 5. Selisih: count vs. last period's carry-forward */}
+                      <TableCell
+                        data-testid={`opening-difference-${field.rawMaterialId}`}
+                        className={`text-right font-mono text-sm ${
+                          difference === null || difference === 0
+                            ? 'text-text-secondary'
+                            : getFlowIndicatorClasses(
+                                difference > 0 ? 'IN' : 'OUT',
+                              )
+                        }`}
+                      >
+                        {difference === null
+                          ? '—'
+                          : `${difference > 0 ? '+' : difference < 0 ? '−' : ''}${formatQuantity(Math.abs(difference), meta?.unit)}`}
+                      </TableCell>
+
+                      {/* 6. Harga Satuan (Conditional Input or Locked Badge) */}
                       <TableCell>
                         {meta?.requiresUnitPrice ? (
                           <Controller
