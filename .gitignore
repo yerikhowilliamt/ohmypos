@@ -9,6 +9,10 @@ build/
 out/
 *.tsbuildinfo
 
+# Switzer (ITF Free Font License) may be self-hosted but not redistributed from a
+# public repo: apps/web/scripts/fetch-fonts.mjs downloads it before `next dev` / `next build`.
+apps/web/app/fonts/
+
 # turborepo
 .turbo/
 

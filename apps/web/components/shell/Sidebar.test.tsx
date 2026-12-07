@@ -54,10 +54,18 @@ afterEach(() => {
 });
 
 describe('Sidebar — expanded (>=1024px)', () => {
-  it('renders the brand, search, Menu label, and account card', () => {
+  it('renders the brand, search, group labels, and account card', () => {
     renderSidebar(owner);
     expect(screen.getByTestId('sidebar-search')).toBeInTheDocument();
-    expect(screen.getByText('Menu')).toBeInTheDocument();
+    for (const section of ['Operasional', 'Keuangan', 'Pengaturan']) {
+      expect(screen.getByText(section)).toBeInTheDocument();
+      expect(screen.getByRole('list', { name: section })).toBeInTheDocument();
+    }
+    // The footer link to /profile is "Akun Saya", so it never reads like the Pengaturan group.
+    expect(screen.getByRole('link', { name: 'Akun Saya' })).toHaveAttribute(
+      'href',
+      '/profile',
+    );
     expect(screen.getByTestId('sidebar-account-card')).toBeInTheDocument();
     expect(screen.getByText('Yerikho William')).toBeInTheDocument();
     expect(screen.getByText('Owner')).toBeInTheDocument();
@@ -79,6 +87,9 @@ describe('Sidebar — expanded (>=1024px)', () => {
     });
     expect(screen.getByTestId('nav-group-/expenses')).toBeInTheDocument();
     expect(screen.queryByRole('link', { name: 'Dashboard' })).toBeNull();
+    // A group left without items is not rendered.
+    expect(screen.getByText('Keuangan')).toBeInTheDocument();
+    expect(screen.queryByText('Operasional')).toBeNull();
   });
 
   it('shows an empty message when the search matches nothing', () => {
@@ -87,6 +98,7 @@ describe('Sidebar — expanded (>=1024px)', () => {
       target: { value: 'zzzz' },
     });
     expect(screen.getByText('Menu tidak ditemukan.')).toBeInTheDocument();
+    expect(screen.queryByRole('list', { name: 'Keuangan' })).toBeNull();
   });
 
   it('auto-expands the group containing the current route', () => {
@@ -105,6 +117,7 @@ describe('Sidebar — expanded (>=1024px)', () => {
     renderSidebar({ ...owner, role: 'KASIR' });
     expect(screen.queryByRole('link', { name: 'Dashboard' })).toBeNull();
     expect(screen.getByTestId('nav-group-/sales')).toBeInTheDocument();
+    expect(screen.queryByText('Keuangan')).toBeNull();
   });
 });
 
@@ -115,7 +128,11 @@ describe('Sidebar — rail (768–1023px)', () => {
     expect(aside).toHaveAttribute('data-rail', 'true');
     expect(aside).toHaveAttribute('data-state', 'collapsed');
     expect(screen.queryByTestId('sidebar-search')).toBeNull();
-    expect(screen.queryByText('Menu')).toBeNull();
+    // No labels on the rail; the lists keep their accessible names.
+    expect(screen.queryByText('Operasional')).toBeNull();
+    expect(
+      screen.getByRole('list', { name: 'Operasional' }),
+    ).toBeInTheDocument();
   });
 
   it('keeps every destination reachable by accessible name', () => {

@@ -38,6 +38,7 @@ import {
   type DailyOperatingExpenseQueryRow,
   type IncomeByAccountRow,
   type ProductAggregateRow,
+  type ProfitLossCategoryRow,
   type ProfitLossCogsRow,
   type ProfitLossMoneyRow,
 } from './reports.mapper';
@@ -87,7 +88,7 @@ export class ReportsService {
     const ledgerWhere = ledgerScope(range, query.branchId);
     const saleWhere = saleScope(range, query.branchId);
 
-    const [moneyRows, cogsRows] = await Promise.all([
+    const [moneyRows, cogsRows, categoryRows] = await Promise.all([
       this.prisma.$queryRaw<ProfitLossMoneyRow[]>`
         SELECT
           COALESCE(SUM(le.amount) FILTER (WHERE le.type = 'INFLOW'  AND le.source_type =  'SALE' AND (s.id IS NULL OR s.status <> 'VOIDED')), 0)   AS sales_revenue,
@@ -112,9 +113,27 @@ export class ReportsService {
         FROM sale_items si
         JOIN sales s ON s.id = si.sale_id
         WHERE ${saleWhere}`,
+      // Same scope and the same OUTFLOW + MANUAL predicate as operating_expenses
+      // above, so the rows sum to it exactly. Both sides of the join carry the
+      // tenant: raw SQL bypasses the Prisma tenant extension (ADR-025, DEBT-064).
+      this.prisma.$queryRaw<ProfitLossCategoryRow[]>`
+        SELECT
+          c.id          AS category_id,
+          c.name        AS category_name,
+          SUM(le.amount) AS amount
+        FROM ledger_entries le
+        JOIN categories c ON c.id = le.category_id AND c.tenant_id = le.tenant_id
+        WHERE ${ledgerWhere} AND le.type = 'OUTFLOW' AND le.source_type = 'MANUAL'
+        GROUP BY c.id, c.name
+        ORDER BY amount DESC, c.name ASC`,
     ]);
 
-    return toProfitLossResponse(period, moneyRows[0], cogsRows[0]);
+    return toProfitLossResponse(
+      period,
+      moneyRows[0],
+      cogsRows[0],
+      categoryRows,
+    );
   }
 
   /** Per-product aggregate shared by product-profit and top-products. */

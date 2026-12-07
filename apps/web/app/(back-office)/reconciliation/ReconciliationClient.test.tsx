@@ -61,13 +61,89 @@ describe('ReconciliationClient', () => {
 
     renderWithClient(<ReconciliationClient />);
 
-    expect(
-      await screen.findByTestId('summary-count-UNRESOLVED'),
-    ).toHaveTextContent('2');
+    expect(await screen.findByTestId('summary-count-total')).toHaveTextContent(
+      '8',
+    );
+    expect(screen.getByTestId('summary-count-matched')).toHaveTextContent('5');
+    // A proposal waiting for review is not matched yet: 2 + 1.
+    expect(screen.getByTestId('summary-count-unmatched')).toHaveTextContent(
+      '3',
+    );
+    expect(screen.getByTestId('summary-count-partial')).toHaveTextContent('0');
     expect(screen.getByTestId('summary-variance')).toHaveTextContent(
       /100\.000/,
     );
     expect(screen.queryByTestId('reconciliation-forbidden')).toBeNull();
+  });
+
+  it('selecting a row fills the panel and Pisah opens the split dialog for it', async () => {
+    const transaction = {
+      id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+      accountId: 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',
+      txnDate: '2026-12-05T00:00:00.000Z',
+      amount: '2400000.00',
+      type: 'OUTFLOW',
+      description: 'TRF KE PT SUMBER SUSU',
+      externalRef: null,
+      status: 'UNRESOLVED',
+      importedAt: '2026-12-06T00:00:00.000Z',
+      createdAt: '2026-12-06T00:00:00.000Z',
+      updatedAt: '2026-12-06T00:00:00.000Z',
+    };
+    vi.mocked(apiModule.apiFetch).mockImplementation((path: string) => {
+      if (path === '/accounts') return Promise.resolve([]);
+      if (path.startsWith('/reconciliation/summary')) {
+        return Promise.resolve({
+          counts: {
+            UNRESOLVED: 1,
+            PENDING_REVIEW: 0,
+            PARTIALLY_ALLOCATED: 0,
+            MATCHED: 0,
+          },
+          actualBankBalance: '0.00',
+          recordedLedgerBalance: '0.00',
+          variance: '0.00',
+        });
+      }
+      if (path.startsWith('/reconciliation/transactions')) {
+        return Promise.resolve({
+          data: [transaction],
+          meta: { total: 1, page: 1, limit: 10, totalPages: 1 },
+        });
+      }
+      if (path.startsWith('/allocations/transaction/')) {
+        return Promise.resolve([]);
+      }
+      if (path.startsWith('/ledger-entries')) {
+        return Promise.resolve({
+          data: [],
+          meta: { total: 0, page: 1, limit: 100, totalPages: 0 },
+        });
+      }
+      return Promise.reject(new Error(`Unexpected apiFetch call: ${path}`));
+    });
+
+    renderWithClient(<ReconciliationClient />);
+
+    expect(
+      await screen.findByText('Pilih mutasi di kiri untuk dicocokkan.'),
+    ).toBeInTheDocument();
+    const select = await screen.findByRole('button', {
+      name: 'TRF KE PT SUMBER SUSU',
+    });
+    fireEvent.click(select);
+
+    const panel = screen.getByRole('region', {
+      name: 'Cocokkan mutasi terpilih',
+    });
+    expect(panel).toHaveTextContent('TRF KE PT SUMBER SUSU');
+    expect(select).toHaveAttribute('aria-pressed', 'true');
+    expect(select.closest('tr')).toHaveAttribute('data-state', 'selected');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Pisah' }));
+    expect(
+      await screen.findByRole('dialog', { name: 'Bagi Alokasi Transaksi' }),
+    ).toBeInTheDocument();
   });
 
   /**

@@ -23,12 +23,16 @@ export async function getPlatformSession(): Promise<PlatformAdminResponse | null
   }
 }
 
+/** Where a console page sends a rejected platform session; `reason` stops the
+ * proxy bouncing the stale cookie back to `/platform` (ERR-058). */
+export const PLATFORM_SESSION_ENDED_LOGIN = '/platform/login?reason=session';
+
 /** Gates `/platform` pages. UX only: `PlatformAuthGuard` is the authority. */
 export async function requirePlatformAdmin(): Promise<PlatformAdminResponse> {
   const admin = await getPlatformSession();
 
   if (!admin) {
-    redirect('/platform/login');
+    redirect(PLATFORM_SESSION_ENDED_LOGIN);
   }
 
   return admin;

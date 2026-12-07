@@ -29,26 +29,57 @@ export type NavItem = {
   comingSoon?: boolean;
 };
 
+/** Sidebar group labels, in display order (design.md §10.2). */
+export const NAV_SECTIONS = ['Operasional', 'Keuangan', 'Pengaturan'] as const;
+export type NavSection = (typeof NAV_SECTIONS)[number];
+
+/** A tenant nav item; the platform console nav is flat and has no section. */
+export type SectionedNavItem = NavItem & { section: NavSection };
+
 /** Nav per role, mirroring server-side access (ADR-011). UX only, never access control. */
-const NAV_ITEMS: Record<UserRole, NavItem[]> = {
+const NAV_ITEMS: Record<UserRole, SectionedNavItem[]> = {
   KASIR: [
     {
       href: '/sales',
       label: 'Penjualan',
       icon: ShoppingCart,
+      section: 'Operasional',
       children: [
         { href: '/sales', label: 'Transaksi Penjualan' },
         { href: '/sales/history', label: 'Riwayat Transaksi' },
       ],
     },
-    { href: '/business/leave-requests', label: 'Cuti', icon: CalendarDays },
-    { href: '/help', label: 'Bantuan', icon: CircleHelp },
+    {
+      href: '/business/leave-requests',
+      label: 'Cuti',
+      icon: CalendarDays,
+      section: 'Pengaturan',
+    },
+    {
+      href: '/help',
+      label: 'Bantuan',
+      icon: CircleHelp,
+      section: 'Pengaturan',
+    },
   ],
   ADMIN: [
+    {
+      href: '/reconciliation',
+      label: 'Rekonsiliasi',
+      icon: Scale,
+      section: 'Keuangan',
+    },
+    {
+      href: '/accounts',
+      label: 'Metode Pembayaran',
+      icon: Wallet,
+      section: 'Keuangan',
+    },
     {
       href: '/master-data',
       label: 'Data Master',
       icon: Package,
+      section: 'Pengaturan',
       children: [
         { href: '/master-data', label: 'Produk & Resep' },
         { href: '/master-data/raw-materials', label: 'Bahan Baku' },
@@ -58,39 +89,39 @@ const NAV_ITEMS: Record<UserRole, NavItem[]> = {
         },
       ],
     },
-    { href: '/accounts', label: 'Metode Pembayaran', icon: Wallet },
-    { href: '/reconciliation', label: 'Rekonsiliasi', icon: Scale },
   ],
   OWNER: [
-    { href: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
+    {
+      href: '/dashboard',
+      label: 'Dashboard',
+      icon: LayoutDashboard,
+      section: 'Operasional',
+    },
     {
       href: '/sales',
       label: 'Penjualan',
       icon: ShoppingCart,
+      section: 'Operasional',
       children: [
         { href: '/sales', label: 'Transaksi Penjualan' },
         { href: '/sales/history', label: 'Riwayat Transaksi' },
       ],
     },
     {
-      href: '/master-data',
-      label: 'Data Master',
-      icon: Package,
+      href: '/inventory',
+      label: 'Inventaris',
+      icon: Boxes,
+      section: 'Operasional',
       children: [
-        { href: '/master-data', label: 'Produk & Resep' },
-        { href: '/master-data/raw-materials', label: 'Bahan Baku' },
-        {
-          href: '/master-data/expense-categories',
-          label: 'Kategori Pengeluaran',
-        },
+        { href: '/inventory', label: 'Ringkasan & Stok Awal' },
+        { href: '/inventory/movements', label: 'Riwayat Pergerakan' },
       ],
     },
-    { href: '/accounts', label: 'Metode Pembayaran', icon: Wallet },
-    { href: '/reconciliation', label: 'Rekonsiliasi', icon: Scale },
     {
       href: '/expenses',
       label: 'Pengeluaran',
       icon: Receipt,
+      section: 'Keuangan',
       children: [
         { href: '/expenses', label: 'Pengeluaran Umum' },
         { href: '/expenses/purchases', label: 'Pembelian' },
@@ -98,18 +129,16 @@ const NAV_ITEMS: Record<UserRole, NavItem[]> = {
       ],
     },
     {
-      href: '/inventory',
-      label: 'Inventaris',
-      icon: Boxes,
-      children: [
-        { href: '/inventory', label: 'Ringkasan & Stok Awal' },
-        { href: '/inventory/movements', label: 'Riwayat Pergerakan' },
-      ],
+      href: '/reconciliation',
+      label: 'Rekonsiliasi',
+      icon: Scale,
+      section: 'Keuangan',
     },
     {
       href: '/reports',
       label: 'Laporan',
       icon: ChartColumn,
+      section: 'Keuangan',
       children: [
         { href: '/reports', label: 'Laba Rugi' },
         { href: '/reports/product-profit', label: 'Laba per Produk' },
@@ -122,9 +151,30 @@ const NAV_ITEMS: Record<UserRole, NavItem[]> = {
       ],
     },
     {
+      href: '/accounts',
+      label: 'Metode Pembayaran',
+      icon: Wallet,
+      section: 'Keuangan',
+    },
+    {
+      href: '/master-data',
+      label: 'Data Master',
+      icon: Package,
+      section: 'Pengaturan',
+      children: [
+        { href: '/master-data', label: 'Produk & Resep' },
+        { href: '/master-data/raw-materials', label: 'Bahan Baku' },
+        {
+          href: '/master-data/expense-categories',
+          label: 'Kategori Pengeluaran',
+        },
+      ],
+    },
+    {
       href: '/business',
       label: 'Bisnis',
       icon: Building2,
+      section: 'Pengaturan',
       children: [
         { href: '/business', label: 'Profil Bisnis' },
         { href: '/business/users', label: 'Pengguna' },
@@ -134,11 +184,16 @@ const NAV_ITEMS: Record<UserRole, NavItem[]> = {
         { href: '/business/leave-requests', label: 'Cuti' },
       ],
     },
-    { href: '/help', label: 'Bantuan', icon: CircleHelp },
+    {
+      href: '/help',
+      label: 'Bantuan',
+      icon: CircleHelp,
+      section: 'Pengaturan',
+    },
   ],
 };
 
-export function getNavItems(role: UserRole): NavItem[] {
+export function getNavItems(role: UserRole): SectionedNavItem[] {
   return NAV_ITEMS[role];
 }
 
@@ -174,11 +229,14 @@ export function isNavItemActive(pathname: string, href: string): boolean {
 }
 
 /** Sidebar search over the nav itself; a matching child keeps its parent visible. */
-export function filterNavItems(items: NavItem[], query: string): NavItem[] {
+export function filterNavItems<T extends NavItem>(
+  items: T[],
+  query: string,
+): T[] {
   const needle = query.trim().toLowerCase();
   if (!needle) return items;
 
-  const matched: NavItem[] = [];
+  const matched: T[] = [];
   for (const item of items) {
     if (item.label.toLowerCase().includes(needle)) {
       matched.push(item);
@@ -192,6 +250,16 @@ export function filterNavItems(items: NavItem[], query: string): NavItem[] {
     }
   }
   return matched;
+}
+
+/** Splits a role's nav into its sidebar groups, in `NAV_SECTIONS` order; a group with no item is dropped. */
+export function groupNavItems(
+  items: SectionedNavItem[],
+): { section: NavSection; items: SectionedNavItem[] }[] {
+  return NAV_SECTIONS.map((section) => ({
+    section,
+    items: items.filter((item) => item.section === section),
+  })).filter((group) => group.items.length > 0);
 }
 
 /** Platform console nav. Separate from `NAV_ITEMS` because a platform admin is not a `UserRole` (ADR-025). */

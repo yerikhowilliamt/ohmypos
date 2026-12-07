@@ -1,5 +1,5 @@
 import { redirect } from 'next/navigation';
-import { getSession } from '@/lib/session';
+import { getSession, SESSION_ENDED_LOGIN } from '@/lib/session';
 import { SalesHistoryClient } from './SalesHistoryClient';
 
 /**
@@ -10,7 +10,7 @@ export default async function SalesHistoryPage() {
   const user = await getSession();
 
   if (!user) {
-    redirect('/login');
+    redirect(SESSION_ENDED_LOGIN);
   }
 
   return <SalesHistoryClient user={user} />;

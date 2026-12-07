@@ -36,6 +36,16 @@ export const ReportPeriodSchema = z.object({
 });
 export type ReportPeriod = z.infer<typeof ReportPeriodSchema>;
 
+/** One expense category's share of `operatingExpenses` (UI.6). */
+export const OperatingExpenseByCategorySchema = z.object({
+  categoryId: UuidString,
+  categoryName: z.string(),
+  amount: MoneyString,
+});
+export type OperatingExpenseByCategory = z.infer<
+  typeof OperatingExpenseByCategorySchema
+>;
+
 /** P&L (ADR-017): `netProfit` subtracts COGS, never purchases; `cash` subtracts outflows, never COGS. */
 export const ProfitLossResponseSchema = z.object({
   period: ReportPeriodSchema,
@@ -47,6 +57,8 @@ export const ProfitLossResponseSchema = z.object({
   grossProfit: SignedMoneyString,
   /** LedgerEntry OUTFLOW with sourceType = MANUAL only (ADR-017). */
   operatingExpenses: MoneyString,
+  /** `operatingExpenses` split by category, largest first; sums to it exactly. */
+  operatingExpensesByCategory: z.array(OperatingExpenseByCategorySchema),
   netProfit: SignedMoneyString,
   /** null when totalIncome is zero — never NaN. */
   netMarginPct: z.number().nullable(),

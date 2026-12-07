@@ -28,6 +28,13 @@ export interface ProfitLossMoneyRow {
   total_outflow: Prisma.Decimal;
 }
 
+/** One row per category with at least one MANUAL outflow in scope. */
+export interface ProfitLossCategoryRow {
+  category_id: string;
+  category_name: string;
+  amount: Prisma.Decimal;
+}
+
 export interface ProfitLossCogsRow {
   cogs: Prisma.Decimal;
   /** Cast `::int` in SQL; a bare COUNT(*) arrives as BigInt. */
@@ -102,6 +109,7 @@ export function toProfitLossResponse(
   period: ReportPeriod,
   money: ProfitLossMoneyRow,
   cogsRow: ProfitLossCogsRow,
+  categoryRows: ProfitLossCategoryRow[],
 ): ProfitLossResponse {
   const totalIncome = money.sales_revenue.plus(money.other_income);
   const grossProfit = totalIncome.minus(cogsRow.cogs);
@@ -116,6 +124,11 @@ export function toProfitLossResponse(
     cogs: cogsRow.cogs.toFixed(2),
     grossProfit: grossProfit.toFixed(2),
     operatingExpenses: money.operating_expenses.toFixed(2),
+    operatingExpensesByCategory: categoryRows.map((row) => ({
+      categoryId: row.category_id,
+      categoryName: row.category_name,
+      amount: row.amount.toFixed(2),
+    })),
     netProfit: netProfit.toFixed(2),
     netMarginPct: percentageOf(netProfit, totalIncome),
     cash: {

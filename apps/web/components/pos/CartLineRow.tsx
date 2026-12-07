@@ -94,7 +94,7 @@ export function CartLineRow({
             onDecrement={() => onDecrement(line.id)}
           />
 
-          {/* §24.1: line total, right-aligned, JetBrains Mono */}
+          {/* §24.1: line total, right-aligned, tabular figures */}
           <span className="numeric font-mono text-sm font-semibold text-text-primary">
             {formatCurrency(lineTotal(line))}
           </span>

@@ -6,6 +6,7 @@ import {
   type ColumnDef,
   type ColumnFiltersState,
   type OnChangeFn,
+  type Row,
   type SortingState,
   flexRender,
   getCoreRowModel,
@@ -128,6 +129,15 @@ interface DataTableProps<TData, TValue> {
   onSortingChange?: OnChangeFn<SortingState>;
   /** Server-driven pagination: `data` holds one page. Use `serverSearch` for search. */
   pagination?: DataTablePagination;
+  /**
+   * Content of the full-width row shown under an expanded row. A column cell
+   * toggles it with `row.toggleExpanded()` or `table.setExpanded()`.
+   */
+  renderExpandedRow?: (row: Row<TData>) => React.ReactNode;
+  /** Stable row id, so expanded state follows the record when `data` is filtered upstream. */
+  getRowId?: (row: TData) => string;
+  /** Marks this row (by `getRowId`) as selected: `data-state="selected"`. */
+  selectedRowId?: string;
 }
 
 function ExportButton<TData>({
@@ -250,7 +260,7 @@ function stickyCellClass(
   if (!isFirst) return undefined;
   return isHeader
     ? 'sticky left-0 z-20 bg-surface-muted'
-    : 'sticky left-0 z-10 bg-surface-raised [tr:hover_&]:bg-surface-muted';
+    : 'sticky left-0 z-10 bg-surface-raised [tr:hover_&]:bg-surface-muted [tr[data-expanded]_&]:bg-surface-muted';
 }
 
 /** Server pagination state; `meta` is the shared `PaginationMeta`. */
@@ -385,6 +395,9 @@ export function DataTable<TData, TValue>({
   sorting,
   onSortingChange,
   pagination,
+  renderExpandedRow,
+  getRowId,
+  selectedRowId,
 }: DataTableProps<TData, TValue>) {
   const [internalSorting, setInternalSorting] = React.useState<SortingState>(
     [],
@@ -410,6 +423,9 @@ export function DataTable<TData, TValue>({
     getCoreRowModel: getCoreRowModel(),
     getSortedRowModel: getSortedRowModel(),
     getFilteredRowModel: getFilteredRowModel(),
+    // Rows have no sub-rows; without this TanStack refuses to expand them.
+    getRowCanExpand: () => Boolean(renderExpandedRow),
+    getRowId,
   });
 
   const rows = table.getRowModel().rows;
@@ -508,25 +524,47 @@ export function DataTable<TData, TValue>({
           </TableHeader>
           <TableBody>
             {rows.map((row) => (
-              <TableRow
-                key={row.id}
-                data-state={row.getIsSelected() && 'selected'}
-              >
-                {row.getVisibleCells().map((cell, index) => (
-                  <TableCell
-                    key={cell.id}
-                    data-sticky={
-                      stickyFirstColumn && index === 0 ? 'true' : undefined
-                    }
-                    className={cn(
-                      getColumnAlign(cell.column.columnDef.meta),
-                      stickyFirstColumn && stickyCellClass(index === 0, false),
-                    )}
-                  >
-                    {flexRender(cell.column.columnDef.cell, cell.getContext())}
-                  </TableCell>
-                ))}
-              </TableRow>
+              <React.Fragment key={row.id}>
+                <TableRow
+                  data-state={
+                    (row.getIsSelected() || row.id === selectedRowId) &&
+                    'selected'
+                  }
+                  data-expanded={
+                    (renderExpandedRow && row.getIsExpanded()) || undefined
+                  }
+                  className="data-[expanded]:bg-surface-muted"
+                >
+                  {row.getVisibleCells().map((cell, index) => (
+                    <TableCell
+                      key={cell.id}
+                      data-sticky={
+                        stickyFirstColumn && index === 0 ? 'true' : undefined
+                      }
+                      className={cn(
+                        getColumnAlign(cell.column.columnDef.meta),
+                        stickyFirstColumn &&
+                          stickyCellClass(index === 0, false),
+                      )}
+                    >
+                      {flexRender(
+                        cell.column.columnDef.cell,
+                        cell.getContext(),
+                      )}
+                    </TableCell>
+                  ))}
+                </TableRow>
+                {renderExpandedRow && row.getIsExpanded() && (
+                  <TableRow className="bg-surface-base hover:bg-surface-base">
+                    <TableCell
+                      colSpan={row.getVisibleCells().length}
+                      className="p-4 whitespace-normal"
+                    >
+                      {renderExpandedRow(row)}
+                    </TableCell>
+                  </TableRow>
+                )}
+              </React.Fragment>
             ))}
           </TableBody>
         </Table>

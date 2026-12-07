@@ -77,9 +77,10 @@ describe('InventorySummaryTable component', () => {
   it('renders status badges with label and semantic colors', () => {
     render(<InventorySummaryTable rows={mockRows} />);
 
-    const okBadge = screen.getByText('Aman');
-    const lowBadge = screen.getByText('Menipis');
-    const outBadge = screen.getByText('Habis');
+    // By label: the filter cards repeat the same words.
+    const okBadge = screen.getByLabelText('Status stok: Aman');
+    const lowBadge = screen.getByLabelText('Status stok: Menipis');
+    const outBadge = screen.getByLabelText('Status stok: Habis');
 
     expect(okBadge).toHaveClass('bg-status-success');
     expect(lowBadge).toHaveClass('bg-status-warning');
@@ -146,5 +147,38 @@ describe('InventorySummaryTable component', () => {
     expect(
       screen.getByText('Tidak ditemukan data yang cocok dengan filter.'),
     ).toBeInTheDocument();
+  });
+
+  it('filter cards keep their counts while filtering', () => {
+    render(<InventorySummaryTable rows={mockRows} />);
+    const card = (name: RegExp) => screen.getByRole('button', { name });
+
+    expect(card(/Semua bahan\s*3/)).toHaveAttribute('aria-pressed', 'true');
+    expect(card(/^Aman\s*1/)).toBeInTheDocument();
+
+    fireEvent.click(card(/^Menipis\s*1/));
+
+    expect(screen.getByText('Gula Pasir')).toBeInTheDocument();
+    expect(screen.queryByText('Biji Kopi Arabika')).not.toBeInTheDocument();
+    expect(screen.queryByText('Susu UHT Fresh')).not.toBeInTheDocument();
+    // Counts still come from every row, not the filtered ones.
+    expect(card(/Semua bahan\s*3/)).toHaveAttribute('aria-pressed', 'false');
+    expect(card(/^Habis\s*1/)).toBeInTheDocument();
+    expect(card(/^Menipis\s*1/)).toHaveAttribute('aria-pressed', 'true');
+  });
+
+  it('draws a level bar against the minimum, with the minimum line', () => {
+    render(<InventorySummaryTable rows={mockRows} />);
+
+    const bar = screen.getByRole('img', {
+      name: 'Stok 67,6 kg dari batas minimum 10 kg',
+    });
+    // 67,6 / (3 × 10) caps at 100%.
+    expect(bar.firstElementChild).toHaveStyle({ width: '100%' });
+    expect(
+      screen.getByRole('img', { name: 'Stok 1 kg dari batas minimum 2 kg' })
+        .firstElementChild,
+    ).toHaveStyle({ width: `${(1 / 6) * 100}%` });
+    expect(screen.getAllByTestId('level-minimum')).toHaveLength(3);
   });
 });

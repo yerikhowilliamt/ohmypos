@@ -12,6 +12,14 @@ import {
   AlertDescription,
   AlertTitle,
 } from '@ohmypos/ui/components/alert';
+import { Button } from '@ohmypos/ui/components/button';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from '@ohmypos/ui/components/dialog';
 import { Label } from '@ohmypos/ui/components/label';
 import {
   Select,
@@ -34,6 +42,7 @@ import { useDebouncedValue } from '@/hooks/useDebouncedValue';
 import { BankStatementImportCard } from '@/components/reconciliation/BankStatementImportCard';
 import { BankTransactionsTable } from '@/components/reconciliation/BankTransactionsTable';
 import { MatchReviewQueue } from '@/components/reconciliation/MatchReviewQueue';
+import { ReconciliationMatchPanel } from '@/components/reconciliation/ReconciliationMatchPanel';
 import { ReconciliationSummaryCards } from '@/components/reconciliation/ReconciliationSummaryCards';
 import { SplitAllocationDialog } from '@/components/reconciliation/SplitAllocationDialog';
 
@@ -85,6 +94,7 @@ export function ReconciliationClient() {
   const [selected, setSelected] =
     React.useState<BankTransactionResponse | null>(null);
   const [dialogOpen, setDialogOpen] = React.useState(false);
+  const [importOpen, setImportOpen] = React.useState(false);
 
   // Reset to page 1 on keystroke, before the debounce, so a stale page is never requested.
   const handleSearchChange = React.useCallback((value: string) => {
@@ -115,6 +125,13 @@ export function ReconciliationClient() {
         activeSort?.desc === false ? ('asc' as const) : ('desc' as const),
     };
   }, [search, accountId, status, page, limit, sorting]);
+
+  // Stable, so the table's column defs (and the focused button) survive re-renders.
+  // The panel is lg:sticky, so it stays in view while the table scrolls.
+  const handleSelect = React.useCallback(
+    (transaction: BankTransactionResponse) => setSelected(transaction),
+    [],
+  );
 
   const accountsQuery = useAccounts();
   const summaryQuery = useReconciliationSummary(filters);
@@ -151,21 +168,25 @@ export function ReconciliationClient() {
 
   const meta = transactionsQuery.data?.meta;
 
-  const handleAllocate = (transaction: BankTransactionResponse) => {
-    setSelected(transaction);
-    setDialogOpen(true);
-  };
-
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold tracking-tight text-text-primary">
-          Rekonsiliasi Bank
-        </h1>
-        <p className="mt-1 text-sm text-text-secondary">
-          Cocokkan mutasi rekening bank dengan pencatatan
-          kas/penjualan/pengeluaran toko agar pembukuan akurat.
-        </p>
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+          <h1 className="text-2xl font-bold tracking-tight text-text-primary">
+            Rekonsiliasi Bank
+          </h1>
+          <p className="mt-1 text-sm text-text-secondary">
+            Cocokkan mutasi rekening bank dengan pencatatan
+            kas/penjualan/pengeluaran toko agar pembukuan akurat.
+          </p>
+        </div>
+        <Button
+          type="button"
+          className="shrink-0"
+          onClick={() => setImportOpen(true)}
+        >
+          Impor mutasi (CSV/PDF)
+        </Button>
       </div>
 
       <ReconciliationSummaryCards
@@ -173,87 +194,108 @@ export function ReconciliationClient() {
         isLoading={summaryQuery.isLoading}
       />
 
-      <BankStatementImportCard accounts={accountsQuery.data ?? []} />
+      <Dialog open={importOpen} onOpenChange={setImportOpen}>
+        <DialogContent className="sm:max-w-[640px]">
+          {/* The card below carries the visible title. */}
+          <DialogHeader className="sr-only">
+            <DialogTitle>Impor mutasi bank</DialogTitle>
+            <DialogDescription>
+              Unggah rekening koran CSV, atau PDF Mandiri/BCA.
+            </DialogDescription>
+          </DialogHeader>
+          <BankStatementImportCard accounts={accountsQuery.data ?? []} />
+        </DialogContent>
+      </Dialog>
 
       <MatchReviewQueue accountId={accountId || undefined} />
 
-      <div className="space-y-3">
-        <div className="grid gap-3 sm:grid-cols-2 lg:max-w-xl">
-          <div className="space-y-1.5">
-            <Label htmlFor="filter-account">Akun</Label>
-            <Select
-              value={accountId || undefined}
-              onValueChange={(value) => {
-                setAccountId(value === ALL_ACCOUNTS_VALUE ? '' : value);
-                setPage(1);
-              }}
-            >
-              <SelectTrigger id="filter-account">
-                <SelectValue placeholder="Semua Akun" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value={ALL_ACCOUNTS_VALUE}>Semua Akun</SelectItem>
-                {(accountsQuery.data ?? []).map((account) => (
-                  <SelectItem key={account.id} value={account.id}>
-                    {account.name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+      <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_380px]">
+        <div className="min-w-0 space-y-3">
+          <div className="grid gap-3 sm:grid-cols-2 lg:max-w-xl">
+            <div className="space-y-1.5">
+              <Label htmlFor="filter-account">Akun</Label>
+              <Select
+                value={accountId || undefined}
+                onValueChange={(value) => {
+                  setAccountId(value === ALL_ACCOUNTS_VALUE ? '' : value);
+                  setPage(1);
+                }}
+              >
+                <SelectTrigger id="filter-account">
+                  <SelectValue placeholder="Semua Akun" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value={ALL_ACCOUNTS_VALUE}>Semua Akun</SelectItem>
+                  {(accountsQuery.data ?? []).map((account) => (
+                    <SelectItem key={account.id} value={account.id}>
+                      {account.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+
+            <div className="space-y-1.5">
+              <Label htmlFor="filter-status">Status</Label>
+              <Select
+                value={status || undefined}
+                onValueChange={(value) => {
+                  setStatus(
+                    value === ALL_STATUS_VALUE
+                      ? ''
+                      : (value as TransactionStatus),
+                  );
+                  setPage(1);
+                }}
+              >
+                <SelectTrigger id="filter-status">
+                  <SelectValue placeholder="Semua Status" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value={ALL_STATUS_VALUE}>Semua Status</SelectItem>
+                  {STATUS_OPTIONS.map((value) => (
+                    <SelectItem key={value} value={value}>
+                      {TRANSACTION_STATUS_LABELS[value]}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
           </div>
 
-          <div className="space-y-1.5">
-            <Label htmlFor="filter-status">Status</Label>
-            <Select
-              value={status || undefined}
-              onValueChange={(value) => {
-                setStatus(
-                  value === ALL_STATUS_VALUE
-                    ? ''
-                    : (value as TransactionStatus),
-                );
+          <BankTransactionsTable
+            transactions={transactionsQuery.data?.data ?? []}
+            isLoading={transactionsQuery.isLoading}
+            selectedId={selected?.id ?? null}
+            onSelect={handleSelect}
+            sorting={sorting}
+            onSortingChange={handleSortingChange}
+            search={searchInput}
+            onSearchChange={handleSearchChange}
+            pagination={{
+              meta: meta ?? {
+                total: 0,
+                page,
+                limit,
+                totalPages: 1,
+              },
+              onPageChange: setPage,
+              onLimitChange: (next) => {
+                setLimit(next);
                 setPage(1);
-              }}
-            >
-              <SelectTrigger id="filter-status">
-                <SelectValue placeholder="Semua Status" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value={ALL_STATUS_VALUE}>Semua Status</SelectItem>
-                {STATUS_OPTIONS.map((value) => (
-                  <SelectItem key={value} value={value}>
-                    {TRANSACTION_STATUS_LABELS[value]}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
+              },
+              itemNoun: 'transaksi',
+            }}
+            exportAll={exportAll}
+          />
         </div>
 
-        <BankTransactionsTable
-          transactions={transactionsQuery.data?.data ?? []}
-          isLoading={transactionsQuery.isLoading}
-          onAllocate={handleAllocate}
-          sorting={sorting}
-          onSortingChange={handleSortingChange}
-          search={searchInput}
-          onSearchChange={handleSearchChange}
-          pagination={{
-            meta: meta ?? {
-              total: 0,
-              page,
-              limit,
-              totalPages: 1,
-            },
-            onPageChange: setPage,
-            onLimitChange: (next) => {
-              setLimit(next);
-              setPage(1);
-            },
-            itemNoun: 'transaksi',
-          }}
-          exportAll={exportAll}
-        />
+        <div className="lg:sticky lg:top-4">
+          <ReconciliationMatchPanel
+            transaction={selected}
+            onSplit={() => setDialogOpen(true)}
+          />
+        </div>
       </div>
 
       <SplitAllocationDialog
