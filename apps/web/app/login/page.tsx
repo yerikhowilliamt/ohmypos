@@ -94,7 +94,7 @@ export default function LoginPage() {
         {/* Hero Editorial Quote & Trust Badges */}
         <div className="relative z-10 max-w-lg space-y-4 lg:space-y-8">
           <div className="space-y-2.5 lg:space-y-4">
-            <span className="inline-flex items-center gap-1.5 rounded-xs border border-brand-primary/30 bg-brand-primary/10 px-2.5 py-0.5 text-[10px] font-semibold tracking-wider text-brand-primary uppercase lg:px-3 lg:py-1 lg:text-xs">
+            <span className="inline-flex items-center gap-1.5 rounded-xs border border-brand-primary/30 bg-brand-primary/10 px-2.5 py-0.5 text-[10px] font-semibold tracking-wider text-brand-primary-strong uppercase lg:px-3 lg:py-1 lg:text-xs">
               <Building2 className="size-3 lg:size-3.5" /> High-Touch Operations
             </span>
             <h2 className="font-serif text-2xl font-semibold leading-tight text-text-inverse lg:text-4xl">

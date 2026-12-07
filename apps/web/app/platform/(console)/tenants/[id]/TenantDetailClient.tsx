@@ -88,7 +88,7 @@ export function TenantDetailClient({ tenantId }: { tenantId: string }) {
         <p className="text-sm text-text-secondary">Tenant tidak ditemukan.</p>
         <Link
           href="/platform/tenants"
-          className="text-sm text-brand-primary hover:underline"
+          className="text-sm text-brand-primary-strong hover:underline"
         >
           Kembali ke daftar tenant
         </Link>

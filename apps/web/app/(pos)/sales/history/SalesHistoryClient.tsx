@@ -199,7 +199,7 @@ export function SalesHistoryClient({ user }: SalesHistoryClientProps) {
               if (user.role === 'OWNER') setSelectedBranchId('all');
               setPage(1);
             }}
-            className="text-xs font-medium text-brand-primary hover:underline ml-auto h-8 px-2"
+            className="text-xs font-medium text-brand-primary-strong hover:underline ml-auto h-8 px-2"
           >
             Reset Filter
           </Button>

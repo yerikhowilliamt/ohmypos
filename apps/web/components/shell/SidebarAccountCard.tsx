@@ -33,7 +33,7 @@ function Avatar({
     <span
       aria-hidden
       className={cn(
-        'flex shrink-0 items-center justify-center overflow-hidden rounded-pill border border-brand-primary/20 bg-brand-primary/10 text-xs font-bold text-brand-primary',
+        'flex shrink-0 items-center justify-center overflow-hidden rounded-pill border border-brand-primary/20 bg-brand-primary/10 text-xs font-bold text-brand-primary-strong',
         className,
       )}
     >
@@ -70,7 +70,7 @@ export function SidebarAccountCard({
             {user.name}
           </p>
           <p className="truncate text-xs text-text-tertiary">{user.email}</p>
-          <p className="mt-1.5 inline-flex rounded-pill bg-surface-strong px-2 py-0.5 text-xs font-medium text-brand-primary">
+          <p className="mt-1.5 inline-flex rounded-pill bg-surface-strong px-2 py-0.5 text-xs font-medium text-brand-primary-strong">
             {ROLE_LABEL[user.role]}
           </p>
         </PopoverContent>

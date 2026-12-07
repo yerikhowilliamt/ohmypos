@@ -47,7 +47,7 @@ export function CategoryFilterRow({
             <span
               className={cn(
                 'text-sm font-medium',
-                isSelected ? 'text-brand-primary' : 'text-text-primary',
+                isSelected ? 'text-brand-primary-strong' : 'text-text-primary',
               )}
             >
               {bucket.label}
