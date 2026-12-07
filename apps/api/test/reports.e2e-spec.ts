@@ -110,6 +110,7 @@ describe('Reports — Dashboard 3 (e2e)', () => {
       { name: 'Penjualan', type: 'INFLOW' as const },
       { name: 'Pembelian Bahan Baku', type: 'OUTFLOW' as const },
       { name: 'Operasional', type: 'OUTFLOW' as const },
+      { name: 'Sewa', type: 'OUTFLOW' as const },
     ]) {
       await prisma.category.upsert({
         where: { tenantId_name: { tenantId, name: category.name } },
@@ -220,6 +221,21 @@ describe('Reports — Dashboard 3 (e2e)', () => {
       amount: '7000.00',
       type: 'INFLOW',
     });
+
+    // ── July: opex split by category (UI.6). A month no other case reads. ────
+    for (const entry of [
+      { branchId: branchAId, categoryName: 'Operasional', amount: '10000.00' },
+      { branchId: branchAId, categoryName: 'Sewa', amount: '25000.00' },
+      { branchId: branchAId, categoryName: 'Operasional', amount: '5000.00' },
+      { branchId: branchBId, categoryName: 'Sewa', amount: '4000.00' },
+    ]) {
+      await postLedgerEntry({
+        ...entry,
+        accountId: cashAccountId,
+        entryDate: '2025-07-10T10:00:00+07:00',
+        type: 'OUTFLOW',
+      });
+    }
 
     // ── Central PAID purchase: its ledger entry lands on Pusat (ADR-014) ─────
     await postPurchase({
@@ -500,6 +516,57 @@ describe('Reports — Dashboard 3 (e2e)', () => {
       expect(typeof body.saleCount).toBe('number');
     });
 
+    it('Case 1a: opex by category sums to operatingExpenses and leaves out material outflows', async () => {
+      // March, branch A: 15.000 Operasional, plus a 12.000 payable settlement
+      // that is a material outflow (ADR-017) and must not appear as a category.
+      const res = await getReport('profit-loss', {
+        ...march,
+        branchId: branchAId,
+      }).expect(200);
+      const body = res.body as ProfitLossResponse;
+
+      expect(body.cash.materialCashOutflow).toBe('12000.00');
+      expect(
+        body.operatingExpensesByCategory.map((c) => [c.categoryName, c.amount]),
+      ).toEqual([['Operasional', '15000.00']]);
+    });
+
+    it('Case 1b: opex by category groups, orders largest first, and respects the branch filter', async () => {
+      const july = { startDate: '2025-07-01', endDate: '2025-07-31' };
+      const pick = (body: ProfitLossResponse) =>
+        body.operatingExpensesByCategory.map((c) => [c.categoryName, c.amount]);
+
+      const branchA = (
+        await getReport('profit-loss', { ...july, branchId: branchAId }).expect(
+          200,
+        )
+      ).body as ProfitLossResponse;
+      expect(pick(branchA)).toEqual([
+        ['Sewa', '25000.00'],
+        ['Operasional', '15000.00'],
+      ]);
+      expect(branchA.operatingExpenses).toBe('40000.00');
+
+      const branchB = (
+        await getReport('profit-loss', { ...july, branchId: branchBId }).expect(
+          200,
+        )
+      ).body as ProfitLossResponse;
+      expect(pick(branchB)).toEqual([['Sewa', '4000.00']]);
+
+      const all = (await getReport('profit-loss', july).expect(200))
+        .body as ProfitLossResponse;
+      const sum = all.operatingExpensesByCategory.reduce(
+        (total, c) => total.plus(c.amount),
+        new Prisma.Decimal(0),
+      );
+      expect(sum.toFixed(2)).toBe(all.operatingExpenses);
+      expect(
+        all.operatingExpensesByCategory.find((c) => c.categoryName === 'Sewa')
+          ?.amount,
+      ).toBe('29000.00');
+    });
+
     it('Case 4: an empty window returns zeros and a null margin, not nulls or NaN', async () => {
       const res = await getReport('profit-loss', {
         startDate: '2024-01-01',
@@ -513,6 +580,7 @@ describe('Reports — Dashboard 3 (e2e)', () => {
       expect(body.netProfit).toBe('0.00');
       expect(body.netMarginPct).toBeNull();
       expect(body.saleCount).toBe(0);
+      expect(body.operatingExpensesByCategory).toEqual([]);
     });
   });
 

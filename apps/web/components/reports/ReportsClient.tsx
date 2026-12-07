@@ -12,6 +12,7 @@ import {
   type ReportFilters,
 } from '@/hooks/useReports';
 import { ReportFilterBar } from './ReportFilterBar';
+import { ProfitLossBranchPanel } from './ProfitLossBranchPanel';
 import { ProfitLossView } from './ProfitLossView';
 import { ProductProfitView } from './ProductProfitView';
 import { IncomeByPaymentMethodView } from './IncomeByPaymentMethodView';
@@ -157,6 +158,9 @@ export function ReportsClient({ forcedTab }: ReportsClientProps) {
           data={profitLoss.data}
           isLoading={profitLoss.isLoading}
           filters={filters}
+          aside={
+            branchId ? undefined : <ProfitLossBranchPanel filters={filters} />
+          }
         />
       )}
 

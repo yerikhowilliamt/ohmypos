@@ -1,13 +1,13 @@
 import { redirect } from 'next/navigation';
 import { PosScreen } from '@/components/pos/PosScreen';
-import { getSession } from '@/lib/session';
+import { getSession, SESSION_ENDED_LOGIN } from '@/lib/session';
 
 /** POS (design.md §11.1). KASIR sells at their own branch; OWNER picks one. */
 export default async function SalesPage() {
   const user = await getSession();
 
   if (!user) {
-    redirect('/login');
+    redirect(SESSION_ENDED_LOGIN);
   }
 
   // ADR-011 §2: `branchId` is required when `role = KASIR`.

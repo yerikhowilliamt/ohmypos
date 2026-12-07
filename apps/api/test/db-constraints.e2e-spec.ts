@@ -23,8 +23,9 @@ import { UnscopedPrismaService } from '../src/common/prisma/prisma.service';
  * suites under --runInBand.
  */
 
-// Measured on ohmypos_e2e on 2026-12-03, all from `20260829090000_add_multi_tenancy`.
-const COMPOSITE_TENANT_FK_COUNT = 35;
+// Measured on ohmypos_e2e: 35 from `20260829090000_add_multi_tenancy` (2026-12-03),
+// +2 FKs from `20261207115540_add_employee_points` (2026-12-07).
+const COMPOSITE_TENANT_FK_COUNT = 37;
 const COMPOSITE_TENANT_UNIQUE_COUNT = 13;
 
 /**

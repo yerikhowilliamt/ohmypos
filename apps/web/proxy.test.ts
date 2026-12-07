@@ -72,6 +72,16 @@ describe('proxy — platform console (ADR-025)', () => {
     expect(redirectTarget(res)).toBe('/platform');
   });
 
+  // ERR-058: the console layout sends a rejected session here with `reason`.
+  it('lets the platform login render when the server ended the session', () => {
+    const res = proxy(
+      requestFor('/platform/login?reason=session', {
+        platform_access_token: 'stale-jwt',
+      }),
+    );
+    expect(redirectTarget(res)).toBeNull();
+  });
+
   it('does not treat a lookalike path as the console', () => {
     // `/platforms` must fall through to the tenant rules, not the platform ones.
     const res = proxy(requestFor('/platforms'));
@@ -94,6 +104,15 @@ describe('proxy — tenant routes still behave as before', () => {
   it('bounces a signed-in user off the tenant login', () => {
     const res = proxy(requestFor('/login', { access_token: 'tenant-jwt' }));
     expect(redirectTarget(res)).toBe('/');
+  });
+
+  // ERR-058: `/` sends a rejected session here with `reason`; bouncing it
+  // back to `/` because the stale cookie still exists looped forever.
+  it('lets /login render when the server ended the session', () => {
+    const res = proxy(
+      requestFor('/login?reason=session', { access_token: 'stale-jwt' }),
+    );
+    expect(redirectTarget(res)).toBeNull();
   });
 
   it('does NOT accept a platform cookie as a tenant session', () => {

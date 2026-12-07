@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   filterNavItems,
   getNavItems,
+  groupNavItems,
   isNavItemActive,
   PLATFORM_NAV_ITEMS,
 } from './nav-config';
@@ -20,12 +21,12 @@ describe('getNavItems', () => {
     ]);
   });
 
-  it('returns master-data with children, accounts, and reconciliation for ADMIN', () => {
+  it('returns reconciliation, accounts, and master-data with children for ADMIN', () => {
     const adminItems = getNavItems('ADMIN');
     expect(adminItems.map((item) => item.href)).toEqual([
-      '/master-data',
-      '/accounts',
       '/reconciliation',
+      '/accounts',
+      '/master-data',
     ]);
     expect(
       adminItems.find((item) => item.href === '/master-data')?.children,
@@ -45,12 +46,12 @@ describe('getNavItems', () => {
     expect(hrefs).toEqual([
       '/dashboard',
       '/sales',
-      '/master-data',
-      '/accounts',
-      '/reconciliation',
-      '/expenses',
       '/inventory',
+      '/expenses',
+      '/reconciliation',
       '/reports',
+      '/accounts',
+      '/master-data',
       '/business',
       '/help',
     ]);
@@ -91,7 +92,18 @@ describe('getNavItems', () => {
       { href: '/business/devices', label: 'Perangkat' },
       { href: '/business/devices/attendance', label: 'Log Absensi' },
       { href: '/business/leave-requests', label: 'Cuti' },
+      { href: '/business/points', label: 'Poin Karyawan' },
     ]);
+  });
+
+  it('shows Poin Karyawan to OWNER only (ADR-027)', () => {
+    const hrefsOf = (role: 'KASIR' | 'ADMIN') =>
+      getNavItems(role).flatMap((item) => [
+        item.href,
+        ...(item.children ?? []).map((child) => child.href),
+      ]);
+    expect(hrefsOf('KASIR')).not.toContain('/business/points');
+    expect(hrefsOf('ADMIN')).not.toContain('/business/points');
   });
 
   it('does not expose /dashboard to ADMIN or KASIR', () => {
@@ -107,6 +119,52 @@ describe('getNavItems', () => {
     expect(getNavItems('ADMIN').map((item) => item.href)).not.toContain(
       '/help',
     );
+  });
+});
+
+describe('groupNavItems (design.md §10.2)', () => {
+  const shape = (role: 'OWNER' | 'ADMIN' | 'KASIR') =>
+    groupNavItems(getNavItems(role)).map((group) => ({
+      section: group.section,
+      hrefs: group.items.map((item) => item.href),
+    }));
+
+  it('splits OWNER into Operasional, Keuangan, Pengaturan', () => {
+    expect(shape('OWNER')).toEqual([
+      { section: 'Operasional', hrefs: ['/dashboard', '/sales', '/inventory'] },
+      {
+        section: 'Keuangan',
+        hrefs: ['/expenses', '/reconciliation', '/reports', '/accounts'],
+      },
+      {
+        section: 'Pengaturan',
+        hrefs: ['/master-data', '/business', '/help'],
+      },
+    ]);
+  });
+
+  it('drops the groups a role has no item in', () => {
+    expect(shape('KASIR')).toEqual([
+      { section: 'Operasional', hrefs: ['/sales'] },
+      {
+        section: 'Pengaturan',
+        hrefs: ['/business/leave-requests', '/help'],
+      },
+    ]);
+    expect(shape('ADMIN')).toEqual([
+      { section: 'Keuangan', hrefs: ['/reconciliation', '/accounts'] },
+      { section: 'Pengaturan', hrefs: ['/master-data'] },
+    ]);
+  });
+
+  it('keeps group order when a search narrows the list', () => {
+    const groups = groupNavItems(filterNavItems(getNavItems('OWNER'), 'laba'));
+    expect(groups).toHaveLength(1);
+    expect(groups[0].section).toBe('Keuangan');
+    expect(groups[0].items[0].children?.map((c) => c.label)).toEqual([
+      'Laba Rugi',
+      'Laba per Produk',
+    ]);
   });
 });
 

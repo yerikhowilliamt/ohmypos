@@ -31,6 +31,7 @@ const report = {
   cogs: '210000000.00',
   grossProfit: '202860000.00',
   operatingExpenses: '106300000.00',
+  operatingExpensesByCategory: [],
   netProfit: '96560000.00',
   grossMarginPct: '49.14',
   netMarginPct: '23.39',
@@ -83,5 +84,23 @@ describe('report export filenames carry the selected range', () => {
     const february = await exportWith('2026-02-01', '2026-02-28');
 
     expect(january).not.toBe(february);
+  });
+
+  it('exports the Laba Rugi statement rows, not one flat summary row', async () => {
+    await exportWith('2026-01-01', '2026-01-31');
+    const rows = exportRowsToXlsx.mock.calls[0]![2] as Array<{ pos: string }>;
+    expect(rows.map((r) => r.pos)).toEqual([
+      'Pendapatan penjualan',
+      'Harga pokok penjualan (HPP)',
+      'Laba kotor',
+      'Beban operasional',
+      'Total beban operasional',
+      'Laba bersih',
+      'Arus kas',
+      'Kas masuk',
+      'Kas keluar',
+      'Kas keluar untuk bahan baku',
+      'Arus kas bersih',
+    ]);
   });
 });

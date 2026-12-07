@@ -28,6 +28,7 @@ import {
   SidebarMenuSub,
   SidebarMenuSubButton,
   SidebarMenuSubItem,
+  SidebarSeparator,
   useSidebar,
 } from '@ohmypos/ui/components/sidebar';
 import { cn } from '@ohmypos/ui/lib/utils';
@@ -39,6 +40,7 @@ import { apiFetch } from '@/lib/api';
 import {
   filterNavItems,
   getNavItems,
+  groupNavItems,
   isNavItemActive,
   type NavItem,
 } from '@/lib/nav-config';
@@ -68,8 +70,8 @@ export function Sidebar({ user }: { user: UserResponse }) {
   const [logoutError, setLogoutError] = React.useState<string | null>(null);
 
   const items = React.useMemo(() => getNavItems(user.role), [user.role]);
-  const visible = React.useMemo(
-    () => filterNavItems(items, query),
+  const groups = React.useMemo(
+    () => groupNavItems(filterNavItems(items, query)),
     [items, query],
   );
 
@@ -142,50 +144,57 @@ export function Sidebar({ user }: { user: UserResponse }) {
       )}
 
       <SidebarContent className={isRailCollapsed ? 'px-2' : 'px-3'}>
-        <SidebarGroup>
-          {!isRailCollapsed && <SidebarGroupLabel>Menu</SidebarGroupLabel>}
-          <SidebarGroupContent>
-            <SidebarMenu>
-              {visible.length === 0 && (
-                <p className="px-1 py-2 text-xs text-text-tertiary">
-                  Menu tidak ditemukan.
-                </p>
-              )}
+        {groups.length === 0 && (
+          <p className="px-1 py-2 text-xs text-text-tertiary">
+            Menu tidak ditemukan.
+          </p>
+        )}
 
-              {visible.map((item) =>
-                isRailCollapsed ? (
-                  <RailNavItem
-                    key={item.href}
-                    item={item}
-                    pathname={pathname}
-                  />
-                ) : (
-                  <ExpandedNavItem
-                    key={item.href}
-                    item={item}
-                    pathname={pathname}
-                    onNavigate={closeMobile}
-                  />
-                ),
-              )}
-            </SidebarMenu>
-          </SidebarGroupContent>
-        </SidebarGroup>
+        {groups.map((group, index) => (
+          <SidebarGroup key={group.section}>
+            {/* The rail has no room for a label: a hairline marks the group instead. */}
+            {isRailCollapsed ? (
+              index > 0 && <SidebarSeparator className="mx-0 mb-2" />
+            ) : (
+              <SidebarGroupLabel>{group.section}</SidebarGroupLabel>
+            )}
+            <SidebarGroupContent>
+              <SidebarMenu aria-label={group.section}>
+                {group.items.map((item) =>
+                  isRailCollapsed ? (
+                    <RailNavItem
+                      key={item.href}
+                      item={item}
+                      pathname={pathname}
+                    />
+                  ) : (
+                    <ExpandedNavItem
+                      key={item.href}
+                      item={item}
+                      pathname={pathname}
+                      onNavigate={closeMobile}
+                    />
+                  ),
+                )}
+              </SidebarMenu>
+            </SidebarGroupContent>
+          </SidebarGroup>
+        ))}
       </SidebarContent>
 
-      {/* Bottom-pinned block — §16: Settings, Log out, then the Account Card */}
+      {/* Bottom-pinned block — §16: Akun Saya (profile), Log out, then the Account Card */}
       <SidebarFooter className={isRailCollapsed ? 'px-2' : 'px-3'}>
         <SidebarMenu>
           <SidebarMenuItem>
             <SidebarMenuButton
               asChild
-              tooltip="Pengaturan"
+              tooltip="Akun Saya"
               data-active={isSettingsActive}
             >
               <Link href="/profile" onClick={closeMobile}>
                 {isSettingsActive && <ActiveIndicator />}
                 <Settings className="size-4 shrink-0" aria-hidden />
-                <span className="truncate">Pengaturan</span>
+                <span className="truncate">Akun Saya</span>
               </Link>
             </SidebarMenuButton>
           </SidebarMenuItem>

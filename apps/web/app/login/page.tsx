@@ -20,8 +20,9 @@ import {
 } from 'lucide-react';
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
-import { useState } from 'react';
+import { Suspense, useState } from 'react';
 import { useForm } from 'react-hook-form';
+import { SessionEndedNotice } from '@/components/auth/SessionEndedNotice';
 import { apiFetch } from '@/lib/api';
 
 /** Tenant login; validated with the shared `LoginSchema`. */
@@ -97,7 +98,7 @@ export default function LoginPage() {
             <span className="inline-flex items-center gap-1.5 rounded-xs border border-brand-primary/30 bg-brand-primary/10 px-2.5 py-0.5 text-[10px] font-semibold tracking-wider text-brand-primary-strong uppercase lg:px-3 lg:py-1 lg:text-xs">
               <Building2 className="size-3 lg:size-3.5" /> High-Touch Operations
             </span>
-            <h2 className="font-serif text-2xl font-semibold leading-tight text-text-inverse lg:text-4xl">
+            <h2 className="text-2xl font-semibold leading-tight text-text-inverse lg:text-4xl">
               Uncompromising financial precision for luxury hospitality &amp;
               retail.
             </h2>
@@ -194,7 +195,7 @@ export default function LoginPage() {
               </span>
             </div>
             <div>
-              <h2 className="font-serif text-2xl font-bold tracking-tight text-text-primary sm:text-3xl">
+              <h2 className="text-2xl font-bold tracking-tight text-text-primary sm:text-3xl">
                 Selamat Datang
               </h2>
               <p className="mt-1 text-xs text-text-secondary sm:text-sm">
@@ -209,6 +210,10 @@ export default function LoginPage() {
             noValidate
             className="rounded-md border border-border-default bg-surface-raised p-6 shadow-1 sm:p-8"
           >
+            <Suspense fallback={null}>
+              <SessionEndedNotice className="mb-6" />
+            </Suspense>
+
             {attendanceWarning && (
               <div
                 role="alert"

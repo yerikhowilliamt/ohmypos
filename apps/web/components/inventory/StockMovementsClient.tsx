@@ -28,6 +28,7 @@ import {
   SelectValue,
 } from '@ohmypos/ui/components/select';
 import { History } from 'lucide-react';
+import { useSearchParams } from 'next/navigation';
 
 const DEFAULT_PAGE_SIZE = 10;
 
@@ -65,7 +66,11 @@ const REFERENCE_TYPE_LABEL: Record<StockReferenceType, string> = {
 export function StockMovementsClient() {
   const [searchInput, setSearchInput] = React.useState('');
   const search = useDebouncedValue(searchInput, 300);
-  const [rawMaterialId, setRawMaterialId] = React.useState<string>(ALL);
+  // "Riwayat lengkap" on the stock summary deep-links here with ?rawMaterialId=.
+  const initialRawMaterialId = useSearchParams()?.get('rawMaterialId');
+  const [rawMaterialId, setRawMaterialId] = React.useState<string>(
+    initialRawMaterialId ?? ALL,
+  );
   const [branchId, setBranchId] = React.useState<string>(ALL);
   const [direction, setDirection] = React.useState<string>(ALL);
   const [referenceType, setReferenceType] = React.useState<string>(ALL);

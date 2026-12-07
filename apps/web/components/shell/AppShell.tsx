@@ -32,7 +32,7 @@ export function AppShell({
   user: SessionResponse;
   children: ReactNode;
   variant?: 'default' | 'pos';
-  /** Back-office only; enables `data-theme`. */
+  /** Tenant shells (back-office, POS, shared); enables `data-theme`. */
   enableDarkMode?: boolean;
   initialTheme?: Theme;
   /** Set while a platform operator impersonates this tenant; shows the banner. */
@@ -93,7 +93,13 @@ export function AppShell({
               />
               <main
                 className={cn(
-                  'min-h-0 flex-1 overflow-y-auto overflow-x-hidden p-4 md:p-5 xl:p-6',
+                  'min-h-0 flex-1 p-4 md:p-5 xl:p-6',
+                  // POS scrolls inside <main>; elsewhere the window scrolls, and
+                  // `clip` hides overflow without becoming a scroll container,
+                  // so `sticky` holds against the window (DEBT-088).
+                  isPos
+                    ? 'overflow-y-auto overflow-x-hidden'
+                    : 'overflow-x-clip',
                 )}
               >
                 {isTenantSuspended ? <SuspendedTenantNotice /> : children}

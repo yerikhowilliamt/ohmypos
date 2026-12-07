@@ -35,7 +35,12 @@ export function proxy(request: NextRequest) {
       loginUrl.searchParams.set('next', pathname);
       return NextResponse.redirect(loginUrl);
     }
-    if (hasPlatformSession && isPlatformLogin) {
+    // ERR-058, console side: see the tenant branch below.
+    if (
+      hasPlatformSession &&
+      isPlatformLogin &&
+      !request.nextUrl.searchParams.has('reason')
+    ) {
       return NextResponse.redirect(new URL('/platform', request.url));
     }
     return NextResponse.next();
@@ -47,7 +52,14 @@ export function proxy(request: NextRequest) {
     return NextResponse.redirect(loginUrl);
   }
 
-  if (hasSession && isLoginPage) {
+  // ERR-058: the cookie only proves a token exists, not that the API accepts
+  // it. When a server page already rejected the session it sends `reason`, and
+  // bouncing back to `/` from here would loop forever.
+  if (
+    hasSession &&
+    isLoginPage &&
+    !request.nextUrl.searchParams.has('reason')
+  ) {
     return NextResponse.redirect(new URL('/', request.url));
   }
 

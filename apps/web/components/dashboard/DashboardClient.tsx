@@ -17,6 +17,7 @@ import {
 } from '@/hooks/useExpenses';
 import { useSales } from '@/hooks/usePos';
 import { DashboardKpiCards } from './DashboardKpiCards';
+import { DashboardPeriodCards } from './DashboardPeriodCards';
 import { BranchProfitabilityCard } from './BranchProfitabilityCard';
 import {
   ChartEmptyState,
@@ -226,6 +227,9 @@ export function DashboardClient() {
           })}
         </div>
       </div>
+
+      {/* Period cards (UI.3): today / 7 / 30 days, above the unchanged KPI strip */}
+      <DashboardPeriodCards />
 
       {/* KPI Summary Cards */}
       <DashboardKpiCards

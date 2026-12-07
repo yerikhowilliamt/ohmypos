@@ -1,6 +1,6 @@
 import '@testing-library/jest-dom/vitest';
 import { describe, expect, it } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import React from 'react';
 import { ProfitLossView } from './ProfitLossView';
 import type { ProfitLossResponse } from '@ohmypos/api-contracts';
@@ -22,6 +22,10 @@ const profitablePeriod: ProfitLossResponse = {
   cogs: '167900000.00',
   grossProfit: '244960000.00',
   operatingExpenses: '148420000.00',
+  operatingExpensesByCategory: [
+    { categoryId: 'c-1', categoryName: 'Gaji', amount: '98420000.00' },
+    { categoryId: 'c-2', categoryName: 'Sewa', amount: '50000000.00' },
+  ],
   netProfit: '96540000.00',
   netMarginPct: 23.39,
   cash: {
@@ -87,5 +91,56 @@ describe('ProfitLossView component', () => {
 
     const netProfitValue = screen.getAllByText(/-Rp\s*50\.000\.000/)[0];
     expect(netProfitValue).toHaveClass('text-accent-outflow');
+  });
+
+  it('renders the statement top to bottom with opex by category', () => {
+    render(
+      <ProfitLossView
+        data={profitablePeriod}
+        isLoading={false}
+        filters={{ startDate: '2026-01-01', endDate: '2026-01-31' }}
+      />,
+    );
+
+    const table = screen.getByRole('table', { name: 'Laporan laba rugi' });
+    const rows = within(table).getAllByTestId('statement-line');
+    expect(rows.map((r) => r.querySelector('th')?.textContent)).toEqual([
+      'Pendapatan penjualan',
+      'Harga pokok penjualan (HPP)',
+      'Laba kotor',
+      'Gaji',
+      'Sewa',
+      'Total beban operasional',
+      'Laba bersih',
+    ]);
+    // Costs carry a minus and the outflow color; shares are of total income.
+    const sewa = rows[4];
+    expect(sewa).toHaveTextContent(/−Rp\s*50\.000\.000/);
+    expect(sewa.querySelector('td')).toHaveClass('text-accent-outflow');
+    expect(sewa).toHaveTextContent('12,11%');
+    expect(
+      within(table).getByRole('rowheader', { name: 'Beban operasional' }),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/margin 59,33%/)).toBeInTheDocument();
+  });
+
+  it('shows the aside only when one is passed', () => {
+    const { rerender } = render(
+      <ProfitLossView
+        data={profitablePeriod}
+        isLoading={false}
+        filters={{ startDate: '2026-01-01', endDate: '2026-01-31' }}
+      />,
+    );
+    expect(screen.queryByText('Panel cabang')).not.toBeInTheDocument();
+    rerender(
+      <ProfitLossView
+        data={profitablePeriod}
+        isLoading={false}
+        filters={{ startDate: '2026-01-01', endDate: '2026-01-31' }}
+        aside={<p>Panel cabang</p>}
+      />,
+    );
+    expect(screen.getByText('Panel cabang')).toBeInTheDocument();
   });
 });

@@ -596,3 +596,61 @@ describe('DataTable Export button', () => {
     expect(screen.getByRole('button', { name: /export/i })).not.toBeDisabled();
   });
 });
+
+describe('DataTable expanded rows', () => {
+  const expandableColumns: ColumnDef<Row, unknown>[] = [
+    {
+      accessorKey: 'name',
+      header: 'Nama',
+      cell: ({ row }) => (
+        <button
+          type="button"
+          aria-expanded={row.getIsExpanded()}
+          onClick={row.getToggleExpandedHandler()}
+        >
+          {row.original.name}
+        </button>
+      ),
+    },
+    { accessorKey: 'amount', header: 'Jumlah' },
+  ];
+
+  it('shows a full-width detail row under the expanded row only', () => {
+    const { container } = render(
+      <DataTable
+        columns={expandableColumns}
+        data={data}
+        renderExpandedRow={(row) => <p>Detail {row.original.name}</p>}
+      />,
+    );
+    expect(screen.queryByText(/^Detail/)).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Latte' }));
+
+    const detail = screen.getByText('Detail Latte');
+    expect(detail.closest('td')).toHaveAttribute('colspan', '2');
+    expect(screen.queryByText('Detail Es Kopi Susu')).not.toBeInTheDocument();
+    const bodyRows = container.querySelectorAll('tbody tr');
+    expect(bodyRows).toHaveLength(3);
+    expect(bodyRows[2]).toContainElement(detail);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Latte' }));
+    expect(screen.queryByText('Detail Latte')).not.toBeInTheDocument();
+  });
+});
+
+describe('DataTable selected row', () => {
+  it('marks only the row whose id matches selectedRowId', () => {
+    const { container } = render(
+      <DataTable
+        columns={columns}
+        data={data}
+        getRowId={(row) => row.name}
+        selectedRowId="Latte"
+      />,
+    );
+    const rows = container.querySelectorAll('tbody tr');
+    expect(rows[0]).not.toHaveAttribute('data-state', 'selected');
+    expect(rows[1]).toHaveAttribute('data-state', 'selected');
+  });
+});

@@ -6,40 +6,22 @@ import type { ProfitLossResponse } from '@ohmypos/api-contracts';
 import { Button } from '@ohmypos/ui/components/button';
 import { Card, CardContent } from '@ohmypos/ui/components/card';
 import { Skeleton } from '@ohmypos/ui/components/skeleton';
+import { cn } from '@ohmypos/ui/lib/utils';
 import { exportRowsToXlsx, rangeSuffix, type ExportColumn } from '@/lib/export';
 import type { ReportFilters } from '@/hooks/useReports';
 import { formatCurrency, formatPercent } from '@/lib/formatters';
+import {
+  buildStatementExportRows,
+  buildStatementLines,
+  type StatementExportRow,
+  type StatementLine,
+} from '@/lib/profit-loss-statement';
 import { getFlowIndicatorClassesForAmount } from '@/lib/vocabulary';
-import { ReportBarChart } from './ReportChart';
 
-const exportColumns: ExportColumn<ProfitLossResponse>[] = [
-  { header: 'Pendapatan (IDR)', accessor: (row) => Number(row.totalIncome) },
-  { header: 'HPP (IDR)', accessor: (row) => Number(row.cogs) },
-  {
-    header: 'Beban Operasional (IDR)',
-    accessor: (row) => Number(row.operatingExpenses),
-  },
-  { header: 'Laba Bersih (IDR)', accessor: (row) => Number(row.netProfit) },
-  {
-    header: 'Margin Bersih (%)',
-    accessor: (row) => Number(row.netMarginPct ?? 0),
-  },
-  {
-    header: 'Kas Masuk (IDR)',
-    accessor: (row) => Number(row.cash.totalInflow),
-  },
-  {
-    header: 'Kas Keluar (IDR)',
-    accessor: (row) => Number(row.cash.totalOutflow),
-  },
-  {
-    header: 'Kas Keluar Bahan Baku (IDR)',
-    accessor: (row) => Number(row.cash.materialCashOutflow),
-  },
-  {
-    header: 'Arus Kas Bersih (IDR)',
-    accessor: (row) => Number(row.cash.netCashFlow),
-  },
+const exportColumns: ExportColumn<StatementExportRow>[] = [
+  { header: 'Pos', accessor: (row) => row.pos },
+  { header: 'Jumlah (IDR)', accessor: (row) => row.amount },
+  { header: '% Pendapatan', accessor: (row) => row.pctOfIncome },
 ];
 
 interface ProfitLossViewProps {
@@ -47,6 +29,8 @@ interface ProfitLossViewProps {
   isLoading: boolean;
   /** The report's date range, for the export filename (DEBT-025). */
   filters: ReportFilters;
+  /** Shown beside the statement on wide screens, e.g. the per-branch panel. */
+  aside?: React.ReactNode;
 }
 
 function KpiCard({
@@ -77,13 +61,69 @@ function KpiCard({
   );
 }
 
-/** P&L with two separately labelled views: margin (`netProfit`) and cash (ADR-017). */
+function amountClass(line: StatementLine): string {
+  if (line.isCost) return 'text-accent-outflow';
+  if (line.kind === 'net')
+    return getFlowIndicatorClassesForAmount(line.amount ?? '0');
+  return 'text-text-primary';
+}
+
+function StatementRow({ line }: { line: StatementLine }) {
+  if (line.kind === 'header') {
+    return (
+      <tr>
+        <th
+          scope="rowgroup"
+          colSpan={3}
+          className="pt-4 pb-1 text-left text-xs font-semibold uppercase tracking-wider text-text-secondary"
+        >
+          {line.label}
+        </th>
+      </tr>
+    );
+  }
+  const emphasis = line.kind !== 'line';
+  return (
+    <tr
+      data-testid="statement-line"
+      className={cn(
+        emphasis && 'border-t border-border-default font-semibold',
+        line.kind === 'net' && 'bg-surface-muted text-base',
+      )}
+    >
+      <th
+        scope="row"
+        className={cn(
+          'py-2 pr-3 text-left font-normal text-text-primary',
+          emphasis && 'font-semibold',
+          line.kind === 'net' && 'pl-2',
+        )}
+      >
+        {line.label}
+      </th>
+      <td className={cn('py-2 pr-3 text-right font-mono', amountClass(line))}>
+        {line.isCost ? '−' : ''}
+        {formatCurrency(line.amount)}
+      </td>
+      <td className="w-24 py-2 pr-2 text-right font-mono text-xs text-text-secondary">
+        {formatPercent(line.pctOfIncome)}
+      </td>
+    </tr>
+  );
+}
+
+/** Laba Rugi as a statement (UI.6) beside the cash view, kept apart per ADR-017. */
 export function ProfitLossView({
   data,
   isLoading,
   filters,
+  aside,
 }: ProfitLossViewProps) {
   const [isExporting, setIsExporting] = React.useState(false);
+  const lines = React.useMemo(
+    () => (data ? buildStatementLines(data) : []),
+    [data],
+  );
 
   const handleExport = React.useCallback(async () => {
     if (!data) return;
@@ -92,7 +132,7 @@ export function ProfitLossView({
       await exportRowsToXlsx(
         `laba-rugi_${rangeSuffix(filters.startDate, filters.endDate)}.xlsx`,
         exportColumns,
-        [data],
+        buildStatementExportRows(data),
       );
     } finally {
       setIsExporting(false);
@@ -100,16 +140,6 @@ export function ProfitLossView({
     // The range belongs in the deps: without it, changing the date range and
     // exporting writes the PREVIOUS range into the filename (DEBT-025).
   }, [data, filters.startDate, filters.endDate]);
-
-  const chartData = React.useMemo(() => {
-    if (!data) return [];
-    return [
-      { name: 'Pendapatan', value: Number(data.totalIncome) },
-      { name: 'HPP', value: Number(data.cogs) },
-      { name: 'Beban Operasional', value: Number(data.operatingExpenses) },
-      { name: 'Laba Bersih', value: Number(data.netProfit) },
-    ];
-  }, [data]);
 
   if (isLoading) {
     return (
@@ -124,6 +154,8 @@ export function ProfitLossView({
       </div>
     );
   }
+
+  const grossMargin = lines.find((l) => l.label === 'Laba kotor')?.pctOfIncome;
 
   return (
     <div className="space-y-4">
@@ -146,27 +178,71 @@ export function ProfitLossView({
           value={formatCurrency(data?.totalIncome)}
           valueClassName="text-accent-inflow"
         />
-        <KpiCard label="HPP" value={formatCurrency(data?.cogs)} />
         <KpiCard
-          label="Laba Bersih"
+          label="Laba kotor"
+          value={formatCurrency(data?.grossProfit)}
+          valueClassName={getFlowIndicatorClassesForAmount(
+            data?.grossProfit ?? '0',
+          )}
+          helper={data ? `margin ${formatPercent(grossMargin)}` : undefined}
+        />
+        <KpiCard
+          label="Laba bersih"
           value={formatCurrency(data?.netProfit)}
           valueClassName={getFlowIndicatorClassesForAmount(
             data?.netProfit ?? '0',
           )}
           helper={
-            data?.netMarginPct !== undefined
-              ? `margin ${formatPercent(data?.netMarginPct)}`
-              : undefined
+            data ? `margin ${formatPercent(data.netMarginPct)}` : undefined
           }
         />
       </div>
 
-      <ReportBarChart
-        data={chartData}
-        xKey="name"
-        bars={[{ key: 'value', label: 'Jumlah' }]}
-        tooltipFormatter={(v) => formatCurrency(v)}
-      />
+      <div
+        className={cn(
+          'grid grid-cols-1 gap-4',
+          aside && 'lg:grid-cols-[minmax(0,1fr)_320px] lg:items-start',
+        )}
+      >
+        <Card className="p-4">
+          <CardContent className="p-0">
+            {data ? (
+              <table className="w-full text-sm">
+                <caption className="sr-only">Laporan laba rugi</caption>
+                <thead>
+                  <tr className="text-xs text-text-tertiary">
+                    <th scope="col" className="pb-2 text-left font-medium">
+                      Pos
+                    </th>
+                    <th
+                      scope="col"
+                      className="pb-2 pr-3 text-right font-medium"
+                    >
+                      Jumlah
+                    </th>
+                    <th
+                      scope="col"
+                      className="pb-2 pr-2 text-right font-medium"
+                    >
+                      % pendapatan
+                    </th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {lines.map((line, index) => (
+                    <StatementRow key={`${index}:${line.label}`} line={line} />
+                  ))}
+                </tbody>
+              </table>
+            ) : (
+              <p className="py-6 text-center text-sm text-text-secondary">
+                Belum ada data untuk periode ini.
+              </p>
+            )}
+          </CardContent>
+        </Card>
+        {aside}
+      </div>
 
       <Card className="p-4">
         <CardContent className="p-0 space-y-3">
