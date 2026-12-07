@@ -8,7 +8,7 @@ import type {
 } from '@tanstack/react-table';
 import type { BankTransactionResponse } from '@ohmypos/api-contracts';
 import { Badge } from '@ohmypos/ui/components/badge';
-import { Button } from '@ohmypos/ui/components/button';
+import { cn } from '@ohmypos/ui/lib/utils';
 import {
   DataTable,
   SortableHeader,
@@ -34,7 +34,9 @@ const exportColumns: ExportColumn<BankTransactionResponse>[] = [
 interface BankTransactionsTableProps {
   transactions: BankTransactionResponse[];
   isLoading: boolean;
-  onAllocate: (transaction: BankTransactionResponse) => void;
+  /** The row shown in the match panel (UI.5). */
+  selectedId: string | null;
+  onSelect: (transaction: BankTransactionResponse) => void;
   sorting: SortingState;
   onSortingChange: OnChangeFn<SortingState>;
   pagination: DataTablePagination;
@@ -45,10 +47,37 @@ interface BankTransactionsTableProps {
   exportAll: () => Promise<BankTransactionResponse[]>;
 }
 
+/** Selection lives in context so the column defs stay stable and the button keeps focus. */
+const SelectedIdContext = React.createContext<string | null>(null);
+
+function SelectButton({
+  transaction,
+  onSelect,
+}: {
+  transaction: BankTransactionResponse;
+  onSelect: (transaction: BankTransactionResponse) => void;
+}) {
+  const isSelected = React.useContext(SelectedIdContext) === transaction.id;
+  return (
+    <button
+      type="button"
+      aria-pressed={isSelected}
+      onClick={() => onSelect(transaction)}
+      className={cn(
+        'text-left text-text-primary hover:underline',
+        isSelected && 'font-semibold',
+      )}
+    >
+      {transaction.description}
+    </button>
+  );
+}
+
 export function BankTransactionsTable({
   transactions,
   isLoading,
-  onAllocate,
+  selectedId,
+  onSelect,
   sorting,
   onSortingChange,
   pagination,
@@ -76,19 +105,9 @@ export function BankTransactionsTable({
         header: ({ column }) => (
           <SortableHeader label="Keterangan" column={column} />
         ),
+        // The description is the select control, as in the UI.5 preview.
         cell: ({ row }) => (
-          <span className="text-text-primary">{row.original.description}</span>
-        ),
-      },
-      {
-        accessorKey: 'type',
-        header: 'Arah',
-        cell: ({ row }) => (
-          <span
-            className={`text-xs font-medium ${getFlowIndicatorClasses(row.original.type)}`}
-          >
-            {formatTransactionType(row.original.type)}
-          </span>
+          <SelectButton transaction={row.original} onSelect={onSelect} />
         ),
       },
       {
@@ -101,6 +120,7 @@ export function BankTransactionsTable({
           <span
             className={`numeric font-mono font-medium ${getFlowIndicatorClasses(row.original.type)}`}
           >
+            {row.original.type === 'INFLOW' ? '+' : '−'}
             {formatCurrency(row.original.amount)}
           </span>
         ),
@@ -117,44 +137,33 @@ export function BankTransactionsTable({
           </Badge>
         ),
       },
-      {
-        id: 'actions',
-        header: '',
-        cell: ({ row }) => (
-          <Button
-            type="button"
-            size="sm"
-            variant="outline"
-            onClick={() => onAllocate(row.original)}
-          >
-            Alokasi
-          </Button>
-        ),
-        meta: { align: 'right' },
-      },
     ],
-    [onAllocate],
+    [onSelect],
   );
 
   return (
-    <DataTable
-      columns={columns}
-      data={transactions}
-      isLoading={isLoading}
-      sorting={sorting}
-      onSortingChange={onSortingChange}
-      pagination={pagination}
-      serverSearch={{ value: search, onChange: onSearchChange }}
-      searchPlaceholder="Cari keterangan transaksi…"
-      searchLabel="Cari transaksi bank"
-      emptyMessage="Belum ada mutasi bank. Impor rekening koran terlebih dahulu."
-      emptyDescription="Impor rekening koran CSV untuk mulai merekonsiliasi."
-      exportColumns={exportColumns}
-      // No date-range filter on this screen, so the export-time date is the
-      // right label here (DEBT-025 applies to the date-ranged views).
-      exportFilename={`transaksi-bank_${new Date().toISOString().slice(0, 10)}.xlsx`}
-      exportAll={exportAll}
-      exportTotal={pagination.meta.total}
-    />
+    <SelectedIdContext.Provider value={selectedId}>
+      <DataTable
+        columns={columns}
+        data={transactions}
+        getRowId={(row) => row.id}
+        selectedRowId={selectedId ?? undefined}
+        isLoading={isLoading}
+        sorting={sorting}
+        onSortingChange={onSortingChange}
+        pagination={pagination}
+        serverSearch={{ value: search, onChange: onSearchChange }}
+        searchPlaceholder="Cari keterangan transaksi…"
+        searchLabel="Cari transaksi bank"
+        emptyMessage="Belum ada mutasi bank. Impor rekening koran terlebih dahulu."
+        emptyDescription="Impor rekening koran CSV untuk mulai merekonsiliasi."
+        exportColumns={exportColumns}
+        // No date-range filter on this screen, so the export-time date is the
+        // right label here (DEBT-025 applies to the date-ranged views).
+        exportFilename={`transaksi-bank_${new Date().toISOString().slice(0, 10)}.xlsx`}
+        exportAll={exportAll}
+        exportTotal={pagination.meta.total}
+      />
+    </SelectedIdContext.Provider>
   );
 }

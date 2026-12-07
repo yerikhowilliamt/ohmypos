@@ -4,7 +4,6 @@ import type { ReconciliationSummary } from '@ohmypos/api-contracts';
 import { Card, CardContent } from '@ohmypos/ui/components/card';
 import { Skeleton } from '@ohmypos/ui/components/skeleton';
 import { formatCurrency } from '@/lib/formatters';
-import { TRANSACTION_STATUS_LABELS } from '@/lib/vocabulary';
 import { getFlowIndicatorClassesForAmount } from '@/lib/vocabulary';
 
 interface ReconciliationSummaryCardsProps {
@@ -30,24 +29,45 @@ export function ReconciliationSummaryCards({
   return (
     <div className="space-y-3">
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        {(
-          [
-            'UNRESOLVED',
-            'PENDING_REVIEW',
-            'PARTIALLY_ALLOCATED',
-            'MATCHED',
-          ] as const
-        ).map((status) => (
-          <Card key={status}>
+        {[
+          {
+            id: 'total',
+            label: 'Mutasi diimpor',
+            value:
+              summary.counts.UNRESOLVED +
+              summary.counts.PENDING_REVIEW +
+              summary.counts.PARTIALLY_ALLOCATED +
+              summary.counts.MATCHED,
+            className: 'text-text-primary',
+          },
+          {
+            id: 'matched',
+            label: 'Cocok',
+            value: summary.counts.MATCHED,
+            className: 'text-accent-inflow',
+          },
+          {
+            // A proposal waiting for review is not matched yet.
+            id: 'unmatched',
+            label: 'Belum dicocokkan',
+            value: summary.counts.UNRESOLVED + summary.counts.PENDING_REVIEW,
+            className: 'text-status-warning',
+          },
+          {
+            id: 'partial',
+            label: 'Sebagian',
+            value: summary.counts.PARTIALLY_ALLOCATED,
+            className: 'text-brand-primary-strong',
+          },
+        ].map((stat) => (
+          <Card key={stat.id}>
             <CardContent className="p-4">
-              <p className="text-xs text-text-tertiary">
-                {TRANSACTION_STATUS_LABELS[status]}
-              </p>
+              <p className="text-xs text-text-tertiary">{stat.label}</p>
               <p
-                data-testid={`summary-count-${status}`}
-                className="numeric mt-1 font-mono text-xl font-semibold text-text-primary"
+                data-testid={`summary-count-${stat.id}`}
+                className={`numeric mt-1 font-mono text-xl font-semibold ${stat.className}`}
               >
-                {summary.counts[status]}
+                {stat.value}
               </p>
             </CardContent>
           </Card>

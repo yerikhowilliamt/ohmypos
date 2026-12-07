@@ -136,6 +136,8 @@ interface DataTableProps<TData, TValue> {
   renderExpandedRow?: (row: Row<TData>) => React.ReactNode;
   /** Stable row id, so expanded state follows the record when `data` is filtered upstream. */
   getRowId?: (row: TData) => string;
+  /** Marks this row (by `getRowId`) as selected: `data-state="selected"`. */
+  selectedRowId?: string;
 }
 
 function ExportButton<TData>({
@@ -395,6 +397,7 @@ export function DataTable<TData, TValue>({
   pagination,
   renderExpandedRow,
   getRowId,
+  selectedRowId,
 }: DataTableProps<TData, TValue>) {
   const [internalSorting, setInternalSorting] = React.useState<SortingState>(
     [],
@@ -523,7 +526,10 @@ export function DataTable<TData, TValue>({
             {rows.map((row) => (
               <React.Fragment key={row.id}>
                 <TableRow
-                  data-state={row.getIsSelected() && 'selected'}
+                  data-state={
+                    (row.getIsSelected() || row.id === selectedRowId) &&
+                    'selected'
+                  }
                   data-expanded={
                     (renderExpandedRow && row.getIsExpanded()) || undefined
                   }

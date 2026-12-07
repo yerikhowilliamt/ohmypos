@@ -638,3 +638,19 @@ describe('DataTable expanded rows', () => {
     expect(screen.queryByText('Detail Latte')).not.toBeInTheDocument();
   });
 });
+
+describe('DataTable selected row', () => {
+  it('marks only the row whose id matches selectedRowId', () => {
+    const { container } = render(
+      <DataTable
+        columns={columns}
+        data={data}
+        getRowId={(row) => row.name}
+        selectedRowId="Latte"
+      />,
+    );
+    const rows = container.querySelectorAll('tbody tr');
+    expect(rows[0]).not.toHaveAttribute('data-state', 'selected');
+    expect(rows[1]).toHaveAttribute('data-state', 'selected');
+  });
+});
