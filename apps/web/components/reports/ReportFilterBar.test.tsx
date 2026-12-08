@@ -111,6 +111,31 @@ describe('ReportFilterBar component', () => {
   });
 });
 
+describe('ReportFilterBar — hideBranch', () => {
+  it('hides the branch select and the Umum hint, and renders extra filters', () => {
+    render(
+      <ReportFilterBar
+        startDate="2026-08-01"
+        endDate="2026-08-18"
+        branches={branches}
+        onStartDateChange={noop}
+        onEndDateChange={noop}
+        onBranchChange={noop}
+        hideBranch
+      >
+        <span>Filter akun</span>
+      </ReportFilterBar>,
+    );
+
+    expect(screen.queryByText('Cabang')).not.toBeInTheDocument();
+    expect(screen.queryByRole('combobox')).not.toBeInTheDocument();
+    expect(
+      screen.queryByText(/tidak dibebankan ke satu cabang/i),
+    ).not.toBeInTheDocument();
+    expect(screen.getByText('Filter akun')).toBeInTheDocument();
+  });
+});
+
 describe('ReportFilterBar — the system location must not read like "all branches"', () => {
   it('keeps the sentinel and the system location visibly distinct', () => {
     // The system location was first named `Umum (Semua Cabang)`, which put two

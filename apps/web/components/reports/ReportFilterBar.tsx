@@ -26,6 +26,10 @@ interface ReportFilterBarProps {
   onEndDateChange: (value: string) => void;
   onBranchChange: (branchId: string | undefined) => void;
   disabled?: boolean;
+  /** Hides the branch select and its hint, for tenant-wide reports such as Arus Kas (ADR-004). */
+  hideBranch?: boolean;
+  /** Extra filters rendered after the dates, e.g. the Arus Kas account select. */
+  children?: React.ReactNode;
 }
 
 /** The shared date-range and branch filter for every report tab. */
@@ -38,9 +42,11 @@ export function ReportFilterBar({
   onEndDateChange,
   onBranchChange,
   disabled = false,
+  hideBranch = false,
+  children,
 }: ReportFilterBarProps) {
   const isRangeInvalid = Boolean(startDate && endDate && startDate > endDate);
-  const hasSystemBranch = branches.some((b) => b.isSystem);
+  const hasSystemBranch = !hideBranch && branches.some((b) => b.isSystem);
 
   return (
     <div className="rounded-md border border-border-default bg-surface-raised p-4">
@@ -71,28 +77,31 @@ export function ReportFilterBar({
           />
         </div>
 
-        <div className="flex flex-col gap-1.5">
-          <Label htmlFor="report-branch">Cabang</Label>
-          <Select
-            value={branchId ?? ALL_BRANCHES_VALUE}
-            onValueChange={(value) =>
-              onBranchChange(value === ALL_BRANCHES_VALUE ? undefined : value)
-            }
-            disabled={disabled}
-          >
-            <SelectTrigger id="report-branch" className="sm:w-[200px]">
-              <SelectValue placeholder="Semua Cabang" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value={ALL_BRANCHES_VALUE}>Semua Cabang</SelectItem>
-              {branches.map((b) => (
-                <SelectItem key={b.id} value={b.id}>
-                  {b.name}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </div>
+        {!hideBranch && (
+          <div className="flex flex-col gap-1.5">
+            <Label htmlFor="report-branch">Cabang</Label>
+            <Select
+              value={branchId ?? ALL_BRANCHES_VALUE}
+              onValueChange={(value) =>
+                onBranchChange(value === ALL_BRANCHES_VALUE ? undefined : value)
+              }
+              disabled={disabled}
+            >
+              <SelectTrigger id="report-branch" className="sm:w-[200px]">
+                <SelectValue placeholder="Semua Cabang" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value={ALL_BRANCHES_VALUE}>Semua Cabang</SelectItem>
+                {branches.map((b) => (
+                  <SelectItem key={b.id} value={b.id}>
+                    {b.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+        )}
+        {children}
       </div>
 
       {hasSystemBranch && (

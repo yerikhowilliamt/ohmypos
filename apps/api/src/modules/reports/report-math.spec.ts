@@ -5,6 +5,7 @@ import {
   nullToZero,
   percentageOf,
   sumDecimals,
+  withRunningBalance,
 } from './report-math';
 
 const d = (v: string) => new Prisma.Decimal(v);
@@ -85,6 +86,40 @@ describe('Report math (report-math.ts)', () => {
       expect(filled.every((r) => r.income.isZero())).toBe(true);
       expect(filled.every((r) => r.cogs.isZero())).toBe(true);
       expect(filled.every((r) => r.operatingExpenses.isZero())).toBe(true);
+    });
+  });
+
+  describe('withRunningBalance', () => {
+    it('carries the balance through days with no movement, and can go negative', () => {
+      const rows = withRunningBalance(
+        d('100.00'),
+        ['2026-03-01', '2026-03-02', '2026-03-03'],
+        [
+          { date: '2026-03-03', inflow: d('5.00'), outflow: d('200.00') },
+          { date: '2026-03-01', inflow: d('50.00'), outflow: d('20.00') },
+        ],
+      );
+      expect(
+        rows.map((r) => [
+          r.date,
+          r.inflow.toFixed(2),
+          r.outflow.toFixed(2),
+          r.closingBalance.toFixed(2),
+        ]),
+      ).toEqual([
+        ['2026-03-01', '50.00', '20.00', '130.00'],
+        ['2026-03-02', '0.00', '0.00', '130.00'],
+        ['2026-03-03', '5.00', '200.00', '-65.00'],
+      ]);
+    });
+
+    it('ignores rows outside the requested days', () => {
+      const rows = withRunningBalance(
+        d('10.00'),
+        ['2026-03-01'],
+        [{ date: '2026-02-28', inflow: d('99.00'), outflow: d('0.00') }],
+      );
+      expect(rows.map((r) => r.closingBalance.toFixed(2))).toEqual(['10.00']);
     });
   });
 
