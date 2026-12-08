@@ -5,7 +5,7 @@
 
 ## Overview
 
-This module serves six read-only reports, all computed at query time (ADR-008) and aggregated **in Postgres**. A month of `SUM(hpp_at_sale * quantity)` is about 80k rows that must never cross the wire.
+This module serves seven read-only reports, all computed at query time (ADR-008) and aggregated **in Postgres**. A month of `SUM(hpp_at_sale * quantity)` is about 80k rows that must never cross the wire.
 
 | Endpoint | Method | Source |
 |---|---|---|
@@ -15,8 +15,9 @@ This module serves six read-only reports, all computed at query time (ADR-008) a
 | `GET /reports/income-by-payment-method` | `incomeByPaymentMethod` | `ledger_entries` by account |
 | `GET /reports/daily-income` | `dailyIncome` | `ledger_entries` and `sale_items`, per WIB day |
 | `GET /reports/cash-balance?asOfDate=` | `cashBalance` | `accounts` and `ledger_entries` |
+| `GET /reports/cash-flow?accountId=` | `cashFlow` | `accounts` and `ledger_entries`, per WIB day |
 
-All range reports take `startDate`, `endDate` and an optional `branchId`. An unknown `branchId` is **not** a 404: a filter that matches nothing returns zeros with `branchName: null`.
+All range reports take `startDate`, `endDate` and an optional `branchId`, except cash flow (see below). An unknown `branchId` is **not** a 404: a filter that matches nothing returns zeros with `branchName: null`.
 
 ### Access
 
@@ -117,6 +118,15 @@ This merges three per-day aggregates: income (ledger `INFLOW`), COGS (`sale_item
 
 This is a running balance, not a range report: `opening_balance + Σ movements strictly before the start of asOfDate (WIB)` per account. It uses `LEFT JOIN`, so accounts with no activity still appear. It is written out in full rather than through `ledgerScope`, because it has no lower bound and no branch filter.
 
+### Cash flow
+
+Saldo awal, kas masuk and kas keluar per category, saldo akhir, and one row per WIB day with a running balance. It takes an optional `accountId` and **no `branchId`**: cash is one central pool (ADR-004), so a per-branch opening balance would be meaningless. A `branchId` in the query string is ignored.
+
+- **Opening** is computed like cash balance: `Σ opening_balance + Σ movements strictly before the start of startDate (WIB)`. So `openingBalance` equals `cash-balance?asOfDate=startDate`, and `closingBalance` equals `cash-balance?asOfDate=endDate+1`. The e2e test checks both.
+- **Every ledger entry counts.** A voided sale appears as its `INFLOW` and as the `SALE_VOID` reversal `OUTFLOW`, exactly as the money moved. Totals equal the P&L cash view (`cash.totalInflow`, `cash.totalOutflow`).
+- `closingBalance = openingBalance + totalInflow − totalOutflow`, and the last day's running balance equals it. `withRunningBalance` zero-fills missing days in TypeScript, as `fillDailyGaps` does.
+- An unknown `accountId` (or another tenant's) returns zeros and `accountName: null`, not a 404.
+
 ### Percentages
 
 `percentageOf` returns a 2dp `HALF_UP` number, or **`null`** when the denominator is zero. It never returns NaN or Infinity: zero revenue is reachable (a fully discounted line is legal, PRD §5.2), and NaN is not valid JSON.
@@ -126,6 +136,7 @@ This is a running balance, not a range report: `opening_balance + Σ movements s
 | Layer | File | Covers |
 |---|---|---|
 | Unit | `report-filters.spec.ts` | Parameterisation: input is bound, an absent branch adds no predicate, `tenant_id` is first |
-| Unit | `report-math.spec.ts` | Zero denominator, rounding, gap-filling, average per day |
+| Unit | `report-math.spec.ts` | Zero denominator, rounding, gap-filling, average per day, running balance |
 | E2E | `test/reports.e2e-spec.ts` | Every report against Postgres, including WIB boundaries and voids |
+| E2E | `test/cash-flow.e2e-spec.ts` | Cash flow: opening/closing invariants against cash balance and P&L, WIB days, account filter |
 | E2E | `test/tenant-isolation.e2e-spec.ts` | Reports never see another tenant's rows |

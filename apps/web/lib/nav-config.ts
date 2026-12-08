@@ -148,6 +148,7 @@ const NAV_ITEMS: Record<UserRole, SectionedNavItem[]> = {
         },
         { href: '/reports/top-products', label: '10 Produk Terlaris' },
         { href: '/reports/daily', label: 'Pendapatan Harian' },
+        { href: '/reports/cash-flow', label: 'Arus Kas' },
       ],
     },
     {

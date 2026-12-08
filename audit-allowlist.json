@@ -203,6 +203,24 @@
       "package": "glob",
       "reason": "Build-time and transitive only: rimraf under canvas/node-pre-gyp and exceljs/unzipper, archiver-utils under exceljs, and the Sentry bundler plugin. Ignore patterns come from repository config or library code, never from request input. The fix is glob 14.0.6, outside every parent's range.",
       "reviewDate": "2026-12-30"
+    },
+    {
+      "id": "GHSA-5qxq-cgm8-6j7r",
+      "package": "tar",
+      "reason": "Same path and mitigation as GHSA-mhqm-9wj8-w7r4: tar 6.2.1 is reached only through pdfjs-dist -> canvas -> @mapbox/node-pre-gyp, canvas's install script is blocked, so this tar never runs. The fix is tar 8, outside node-pre-gyp 1.x's range.",
+      "reviewDate": "2026-12-30"
+    },
+    {
+      "id": "GHSA-343g-5v7x-x325",
+      "package": "tar",
+      "reason": "Same path and mitigation as GHSA-mhqm-9wj8-w7r4: tar 6.2.1 is reached only through pdfjs-dist -> canvas -> @mapbox/node-pre-gyp, canvas's install script is blocked, so this tar never runs. The fix is tar 8, outside node-pre-gyp 1.x's range.",
+      "reviewDate": "2026-12-30"
+    },
+    {
+      "id": "GHSA-2756-j7rr-9464",
+      "package": "unzipper",
+      "reason": "Transitive via exceljs 4.4.0 in apps/web. unzipper runs only when a workbook is read or extracted; the app only writes workbooks (apps/web/lib/export.ts) and never reads one, and it runs in the browser with no filesystem. The fix is unzipper 0.12.4, outside exceljs's ^0.10 range.",
+      "reviewDate": "2026-12-30"
     }
   ]
 }

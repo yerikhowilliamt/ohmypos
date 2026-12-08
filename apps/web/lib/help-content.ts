@@ -786,9 +786,9 @@ export const HELP_SECTIONS: HelpSection[] = [
   },
   {
     id: 'reports',
-    title: 'Lima laporan dan kapan memakainya',
+    title: 'Enam laporan dan kapan memakainya',
     summary:
-      'Laba Rugi, Laba per Produk, Metode Bayar, Produk Terlaris, Pendapatan Harian.',
+      'Laba Rugi, Laba per Produk, Metode Bayar, Produk Terlaris, Pendapatan Harian, Arus Kas.',
     category: 'laporan',
     roles: ['OWNER'],
     covers: [
@@ -797,8 +797,18 @@ export const HELP_SECTIONS: HelpSection[] = [
       '/reports/payment-methods',
       '/reports/top-products',
       '/reports/daily',
+      '/reports/cash-flow',
     ],
-    keywords: ['laporan', 'laba rugi', 'profit', 'terlaris', 'harian'],
+    keywords: [
+      'laporan',
+      'laba rugi',
+      'profit',
+      'terlaris',
+      'harian',
+      'arus kas',
+      'cashflow',
+      'saldo',
+    ],
     blocks: [
       {
         kind: 'terms',
@@ -827,6 +837,11 @@ export const HELP_SECTIONS: HelpSection[] = [
             definition:
               'Pola harian dalam satu periode — melihat hari ramai dan hari sepi.',
           },
+          {
+            term: 'Arus Kas',
+            definition:
+              'Uang yang benar-benar masuk dan keluar: saldo awal, kas masuk dan keluar per kategori, lalu saldo akhir. Bisa disaring per akun, tidak per cabang, karena kas dipegang terpusat.',
+          },
         ],
       },
       {
@@ -834,7 +849,7 @@ export const HELP_SECTIONS: HelpSection[] = [
         items: [
           'Buka menu "Laporan", lalu pilih laporan yang diinginkan.',
           'Atur "Dari Tanggal" dan "Sampai Tanggal".',
-          'Pilih cabang bila ingin dipersempit, atau biarkan "Semua Cabang" untuk total bisnis.',
+          'Pilih cabang bila ingin dipersempit, atau biarkan "Semua Cabang" untuk total bisnis. Arus Kas tidak punya filter cabang: pilih akun, atau biarkan "Semua Akun".',
         ],
       },
       {
@@ -845,7 +860,7 @@ export const HELP_SECTIONS: HelpSection[] = [
       {
         kind: 'note',
         tone: 'info',
-        body: 'Penjualan yang dibatalkan tidak dihitung sebagai pendapatan di laporan mana pun, meskipun barisnya tetap terlihat di Riwayat Transaksi.',
+        body: 'Penjualan yang dibatalkan tidak dihitung sebagai pendapatan di laporan mana pun, meskipun barisnya tetap terlihat di Riwayat Transaksi. Pengecualiannya Arus Kas: di sana penjualan itu tetap tercatat di kas masuk, dan pembatalannya di kas keluar, karena begitulah uangnya bergerak. Hasil bersihnya nol.',
       },
     ],
   },

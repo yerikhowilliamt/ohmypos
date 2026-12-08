@@ -5,10 +5,12 @@ import { useSearchParams, useRouter, usePathname } from 'next/navigation';
 import { BarChart3 } from 'lucide-react';
 import { useBranches } from '@/hooks/useBranches';
 import {
+  useCashFlow,
   useDailyIncome,
   useIncomeByPaymentMethod,
   useProductProfit,
   useProfitLoss,
+  type CashFlowFilters,
   type ReportFilters,
 } from '@/hooks/useReports';
 import { ReportFilterBar } from './ReportFilterBar';
@@ -18,13 +20,15 @@ import { ProductProfitView } from './ProductProfitView';
 import { IncomeByPaymentMethodView } from './IncomeByPaymentMethodView';
 import { TopProductsView } from './TopProductsView';
 import { DailyIncomeView } from './DailyIncomeView';
+import { CashFlowAccountFilter, CashFlowView } from './CashFlowView';
 
 type TabId =
   | 'profit-loss'
   | 'product-profit'
   | 'income-by-payment-method'
   | 'top-products'
-  | 'daily-income';
+  | 'daily-income'
+  | 'cash-flow';
 
 interface ReportsClientProps {
   forcedTab?: TabId;
@@ -66,6 +70,10 @@ const REPORT_TITLES: Record<TabId, { title: string; desc: string }> = {
     title: 'Pendapatan Harian',
     desc: 'Laporan rincian pendapatan harian per metode pembayaran',
   },
+  'cash-flow': {
+    title: 'Arus Kas',
+    desc: 'Saldo awal, kas masuk dan keluar per kategori, dan saldo akhir periode',
+  },
 };
 
 /** Dashboard 3: one filter bar, and only the active tab's query is enabled. */
@@ -78,6 +86,7 @@ export function ReportsClient({ forcedTab }: ReportsClientProps) {
   const startDate = searchParams.get('startDate') || defaultRange.startDate;
   const endDate = searchParams.get('endDate') || defaultRange.endDate;
   const branchId = searchParams.get('branchId') || undefined;
+  const accountId = searchParams.get('accountId') || undefined;
 
   const activeTab: TabId = React.useMemo(() => {
     if (forcedTab) return forcedTab;
@@ -86,6 +95,7 @@ export function ReportsClient({ forcedTab }: ReportsClientProps) {
       return 'income-by-payment-method';
     if (pathname.includes('/top-products')) return 'top-products';
     if (pathname.includes('/daily')) return 'daily-income';
+    if (pathname.includes('/cash-flow')) return 'cash-flow';
     return 'profit-loss';
   }, [forcedTab, pathname]);
 
@@ -110,6 +120,11 @@ export function ReportsClient({ forcedTab }: ReportsClientProps) {
     () => ({ startDate, endDate, branchId }),
     [startDate, endDate, branchId],
   );
+  // Cash is one pool (ADR-004): Arus Kas filters by account, never by branch.
+  const cashFlowFilters: CashFlowFilters = React.useMemo(
+    () => ({ startDate, endDate, accountId }),
+    [startDate, endDate, accountId],
+  );
   const isRangeValid = Boolean(startDate && endDate && startDate <= endDate);
 
   const profitLoss = useProfitLoss(
@@ -128,6 +143,11 @@ export function ReportsClient({ forcedTab }: ReportsClientProps) {
     filters,
     isRangeValid && activeTab === 'daily-income',
   );
+  const cashFlow = useCashFlow(
+    cashFlowFilters,
+    isRangeValid && activeTab === 'cash-flow',
+  );
+  const isCashFlow = activeTab === 'cash-flow';
 
   return (
     <div className="space-y-6">
@@ -151,7 +171,15 @@ export function ReportsClient({ forcedTab }: ReportsClientProps) {
         onStartDateChange={(value) => updateParams({ startDate: value })}
         onEndDateChange={(value) => updateParams({ endDate: value })}
         onBranchChange={(value) => updateParams({ branchId: value })}
-      />
+        hideBranch={isCashFlow}
+      >
+        {isCashFlow && (
+          <CashFlowAccountFilter
+            accountId={accountId}
+            onChange={(value) => updateParams({ accountId: value })}
+          />
+        )}
+      </ReportFilterBar>
 
       {activeTab === 'profit-loss' && (
         <ProfitLossView
@@ -192,6 +220,14 @@ export function ReportsClient({ forcedTab }: ReportsClientProps) {
           data={dailyIncome.data}
           isLoading={dailyIncome.isLoading}
           filters={filters}
+        />
+      )}
+
+      {isCashFlow && (
+        <CashFlowView
+          data={cashFlow.data}
+          isLoading={cashFlow.isLoading}
+          filters={cashFlowFilters}
         />
       )}
     </div>

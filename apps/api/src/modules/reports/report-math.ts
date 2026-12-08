@@ -59,3 +59,31 @@ export function fillDailyGaps(
 export function sumDecimals(values: Prisma.Decimal[]): Prisma.Decimal {
   return values.reduce((sum, v) => sum.plus(v), new Prisma.Decimal(0));
 }
+
+export interface CashFlowDayTotals {
+  date: string;
+  inflow: Prisma.Decimal;
+  outflow: Prisma.Decimal;
+}
+
+/**
+ * One row per day in `days`, zero-filled, each carrying the balance at the
+ * end of that day: `opening` plus every day's inflow − outflow so far.
+ */
+export function withRunningBalance(
+  opening: Prisma.Decimal,
+  days: string[],
+  present: CashFlowDayTotals[],
+): (CashFlowDayTotals & { closingBalance: Prisma.Decimal })[] {
+  const byDate = new Map(present.map((row) => [row.date, row]));
+  let balance = opening;
+  return days.map((date) => {
+    const row = byDate.get(date) ?? {
+      date,
+      inflow: new Prisma.Decimal(0),
+      outflow: new Prisma.Decimal(0),
+    };
+    balance = balance.plus(row.inflow).minus(row.outflow);
+    return { ...row, closingBalance: balance };
+  });
+}

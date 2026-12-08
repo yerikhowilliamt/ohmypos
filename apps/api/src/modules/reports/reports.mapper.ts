@@ -1,5 +1,6 @@
 import type {
   CashBalanceResponse,
+  CashFlowResponse,
   DailyIncomeResponse,
   IncomeByPaymentMethodResponse,
   ProductProfitResponse,
@@ -15,6 +16,7 @@ import {
   averagePerDay,
   percentageOf,
   sumDecimals,
+  type CashFlowDayTotals,
   type DailyIncomeBucket,
 } from './report-math';
 
@@ -261,5 +263,60 @@ export function toCashBalanceResponse(
     timezone: 'Asia/Jakarta',
     totalBalance: totalBalance.toFixed(2),
     accounts,
+  };
+}
+
+/** One row, always: scalar subqueries. `account_name` is null without an accountId. */
+export interface CashFlowOpeningRow {
+  opening_balance: Prisma.Decimal;
+  net_before: Prisma.Decimal;
+  account_name: string | null;
+}
+
+/** One row per (type, category) with movement in range. */
+export interface CashFlowCategoryQueryRow {
+  type: 'INFLOW' | 'OUTFLOW';
+  category_id: string;
+  category_name: string;
+  amount: Prisma.Decimal;
+}
+
+export function toCashFlowResponse(
+  period: ReportPeriod,
+  accountId: string | null,
+  opening: CashFlowOpeningRow,
+  categoryRows: CashFlowCategoryQueryRow[],
+  days: (CashFlowDayTotals & { closingBalance: Prisma.Decimal })[],
+): CashFlowResponse {
+  const openingBalance = opening.opening_balance.plus(opening.net_before);
+  const byType = (type: CashFlowCategoryQueryRow['type']) =>
+    categoryRows.filter((row) => row.type === type);
+  const toRows = (rows: CashFlowCategoryQueryRow[]) =>
+    rows.map((row) => ({
+      categoryId: row.category_id,
+      categoryName: row.category_name,
+      amount: row.amount.toFixed(2),
+    }));
+  const totalInflow = sumDecimals(byType('INFLOW').map((row) => row.amount));
+  const totalOutflow = sumDecimals(byType('OUTFLOW').map((row) => row.amount));
+  const netCashFlow = totalInflow.minus(totalOutflow);
+
+  return {
+    period,
+    accountId,
+    accountName: opening.account_name,
+    openingBalance: openingBalance.toFixed(2),
+    totalInflow: totalInflow.toFixed(2),
+    totalOutflow: totalOutflow.toFixed(2),
+    netCashFlow: netCashFlow.toFixed(2),
+    closingBalance: openingBalance.plus(netCashFlow).toFixed(2),
+    inflowByCategory: toRows(byType('INFLOW')),
+    outflowByCategory: toRows(byType('OUTFLOW')),
+    days: days.map((day) => ({
+      date: day.date,
+      inflow: day.inflow.toFixed(2),
+      outflow: day.outflow.toFixed(2),
+      closingBalance: day.closingBalance.toFixed(2),
+    })),
   };
 }

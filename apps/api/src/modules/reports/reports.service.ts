@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import type {
   CashBalanceResponse,
+  CashFlowResponse,
   DailyIncomeResponse,
   IncomeByPaymentMethodResponse,
   ProductProfitResponse,
@@ -23,9 +24,10 @@ import {
   wibDayOfEntryDate,
   wibDayOfSoldAt,
 } from './report-filters';
-import { fillDailyGaps } from './report-math';
+import { fillDailyGaps, withRunningBalance } from './report-math';
 import {
   toCashBalanceResponse,
+  toCashFlowResponse,
   toDailyIncomeResponse,
   toIncomeByPaymentMethodResponse,
   toProductProfitResponse,
@@ -33,6 +35,8 @@ import {
   toReportPeriod,
   toTopProductsResponse,
   type CashBalanceRow,
+  type CashFlowCategoryQueryRow,
+  type CashFlowOpeningRow,
   type DailyCogsQueryRow,
   type DailyIncomeQueryRow,
   type DailyOperatingExpenseQueryRow,
@@ -44,6 +48,7 @@ import {
 } from './reports.mapper';
 import type {
   CashBalanceQueryDto,
+  CashFlowQueryDto,
   ReportRangeQueryDto,
   TopProductsQueryDto,
 } from './reports.dto';
@@ -301,5 +306,77 @@ export class ReportsService {
       ORDER BY a.name ASC, a.id ASC`;
 
     return toCashBalanceResponse(asOfDate, rows);
+  }
+
+  /**
+   * Opening balance, inflow/outflow by category and a daily running balance
+   * for the range (ADR-008). Every ledger entry counts, as in profit-loss's
+   * cash view: a voided sale shows its inflow and its reversal outflow.
+   */
+  async cashFlow(query: CashFlowQueryDto): Promise<CashFlowResponse> {
+    const range = resolveReportRange(query.startDate, query.endDate);
+    const accountId = query.accountId ?? null;
+    const ledgerAccount = accountId
+      ? Prisma.sql` AND le.account_id = ${accountId}`
+      : Prisma.empty;
+    const accountsAccount = accountId
+      ? Prisma.sql` AND a.id = ${accountId}`
+      : Prisma.empty;
+    const accountName = accountId
+      ? Prisma.sql`(SELECT a.name FROM accounts a WHERE ${tenantScope('a')}${accountsAccount})`
+      : Prisma.sql`NULL::text`;
+    const ledgerWhere = Prisma.sql`${ledgerScope(range)}${ledgerAccount}`;
+
+    const [openingRows, categoryRows, dayRows] = await Promise.all([
+      this.prisma.$queryRaw<CashFlowOpeningRow[]>`
+        SELECT
+          (SELECT COALESCE(SUM(a.opening_balance), 0)
+             FROM accounts a WHERE ${tenantScope('a')}${accountsAccount}) AS opening_balance,
+          (SELECT COALESCE(SUM(CASE WHEN le.type = 'INFLOW' THEN le.amount ELSE -le.amount END), 0)
+             FROM ledger_entries le
+            WHERE ${tenantScope('le')} AND le.entry_date < ${range.from}${ledgerAccount}) AS net_before,
+          ${accountName} AS account_name`,
+      // Both sides of the join carry the tenant: raw SQL bypasses the extension (ADR-025).
+      this.prisma.$queryRaw<CashFlowCategoryQueryRow[]>`
+        SELECT
+          le.type        AS type,
+          c.id           AS category_id,
+          c.name         AS category_name,
+          SUM(le.amount) AS amount
+        FROM ledger_entries le
+        JOIN categories c ON c.id = le.category_id AND c.tenant_id = le.tenant_id
+        WHERE ${ledgerWhere}
+        GROUP BY le.type, c.id, c.name
+        ORDER BY amount DESC, c.name ASC`,
+      this.prisma.$queryRaw<
+        { day: string; inflow: Prisma.Decimal; outflow: Prisma.Decimal }[]
+      >`
+        SELECT
+          ${wibDayOfEntryDate()}                                          AS day,
+          COALESCE(SUM(le.amount) FILTER (WHERE le.type = 'INFLOW'), 0)  AS inflow,
+          COALESCE(SUM(le.amount) FILTER (WHERE le.type = 'OUTFLOW'), 0) AS outflow
+        FROM ledger_entries le
+        WHERE ${ledgerWhere}
+        GROUP BY 1`,
+    ]);
+
+    const opening = openingRows[0];
+    const days = withRunningBalance(
+      opening.opening_balance.plus(opening.net_before),
+      eachWibDay(range),
+      dayRows.map((row) => ({
+        date: row.day,
+        inflow: row.inflow,
+        outflow: row.outflow,
+      })),
+    );
+
+    return toCashFlowResponse(
+      toReportPeriod(range, null, null),
+      accountId,
+      opening,
+      categoryRows,
+      days,
+    );
   }
 }

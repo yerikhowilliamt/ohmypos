@@ -185,3 +185,53 @@ export const CashBalanceResponseSchema = z.object({
   accounts: z.array(CashBalanceAccountRowSchema),
 });
 export type CashBalanceResponse = z.infer<typeof CashBalanceResponseSchema>;
+
+/** Cash flow for the whole business or one account. No branch filter: cash is one pool (ADR-004). */
+export const CashFlowQuerySchema = z
+  .object({
+    startDate: ReportDate,
+    endDate: ReportDate,
+    /** Optional filter. Omitted = every account. An unknown id yields zeros. */
+    accountId: UuidString.optional(),
+  })
+  .refine((q) => q.startDate <= q.endDate, {
+    message: 'Tanggal selesai tidak boleh sebelum tanggal mulai',
+    path: ['endDate'],
+  });
+export type CashFlowQuery = z.infer<typeof CashFlowQuerySchema>;
+
+export const CashFlowCategoryRowSchema = z.object({
+  categoryId: UuidString,
+  categoryName: z.string(),
+  amount: MoneyString,
+});
+export type CashFlowCategoryRow = z.infer<typeof CashFlowCategoryRowSchema>;
+
+export const CashFlowDayRowSchema = z.object({
+  date: ReportDate,
+  inflow: MoneyString,
+  outflow: MoneyString,
+  /** Balance at the end of this WIB day. */
+  closingBalance: SignedMoneyString,
+});
+export type CashFlowDayRow = z.infer<typeof CashFlowDayRowSchema>;
+
+export const CashFlowResponseSchema = z.object({
+  /** `branchId` and `branchName` are always null here. */
+  period: ReportPeriodSchema,
+  accountId: UuidString.nullable(),
+  accountName: z.string().nullable(),
+  /** Kas Awal plus every movement before `startDate`. */
+  openingBalance: SignedMoneyString,
+  totalInflow: MoneyString,
+  totalOutflow: MoneyString,
+  netCashFlow: SignedMoneyString,
+  /** openingBalance + netCashFlow. */
+  closingBalance: SignedMoneyString,
+  /** Sum to totalInflow / totalOutflow exactly. */
+  inflowByCategory: z.array(CashFlowCategoryRowSchema),
+  outflowByCategory: z.array(CashFlowCategoryRowSchema),
+  /** One row per WIB day in the range, gap-filled. */
+  days: z.array(CashFlowDayRowSchema),
+});
+export type CashFlowResponse = z.infer<typeof CashFlowResponseSchema>;
