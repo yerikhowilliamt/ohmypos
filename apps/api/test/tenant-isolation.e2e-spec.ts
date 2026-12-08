@@ -51,6 +51,10 @@ interface TenantWorld {
   saleCogs: string;
   /** One in-range MANUAL OUTFLOW, different per tenant, for daily-income's expense query. */
   expense: string;
+  /** Kas Awal of the account, non-zero and different per tenant, so cash-flow's opening can leak. */
+  openingBalance: string;
+  /** One INFLOW before the August range, different per tenant, for cash-flow's opening. */
+  inflowBefore: string;
 }
 
 /** Sell price of the one product, equal in both tenants; only quantity and HPP differ. */
@@ -84,12 +88,14 @@ describe('Tenant isolation (e2e)', () => {
       '100000.00',
       { qty: 2, hpp: '5000.00' },
       '30000.00',
+      { openingBalance: '1000000.00', inflowBefore: '70000.00' },
     );
     b = await buildWorld(
       'iso-b',
       '250000.00',
       { qty: 5, hpp: '7000.00' },
       '45000.00',
+      { openingBalance: '3000000.00', inflowBefore: '90000.00' },
     );
   });
 
@@ -121,6 +127,7 @@ describe('Tenant isolation (e2e)', () => {
     inflow: string,
     sale: { qty: number; hpp: string },
     expense: string,
+    cash: { openingBalance: string; inflowBefore: string },
   ): Promise<TenantWorld> {
     const tenant = await unscoped.tenant.create({
       data: { name: `Bisnis ${slug}`, slug },
@@ -137,7 +144,11 @@ describe('Tenant isolation (e2e)', () => {
       data: { name: 'Cabang Utama', isMainStore: true },
     });
     const account = await prisma.account.create({
-      data: { name: 'Kas Utama', type: 'CASH', openingBalance: '0' },
+      data: {
+        name: 'Kas Utama',
+        type: 'CASH',
+        openingBalance: cash.openingBalance,
+      },
     });
     const category = await prisma.category.create({
       data: { name: 'Penjualan', type: 'INFLOW' },
@@ -171,6 +182,18 @@ describe('Tenant isolation (e2e)', () => {
         type: 'INFLOW',
         sourceType: 'MANUAL',
         note: `Pemasukan ${slug}`,
+      },
+    });
+    await prisma.ledgerEntry.create({
+      data: {
+        accountId: account.id,
+        categoryId: category.id,
+        branchId: branch.id,
+        entryDate: new Date('2026-07-20T03:00:00.000Z'),
+        amount: cash.inflowBefore,
+        type: 'INFLOW',
+        sourceType: 'MANUAL',
+        note: `Pemasukan sebelum Agustus ${slug}`,
       },
     });
     await prisma.ledgerEntry.create({
@@ -287,6 +310,7 @@ describe('Tenant isolation (e2e)', () => {
       saleTotal,
       saleCogs,
       expense,
+      ...cash,
     };
   }
 
@@ -680,6 +704,63 @@ describe('Tenant isolation (e2e)', () => {
       expect(ids).not.toContain(b.accountId);
     });
 
+    it('cash-flow counts only the caller’s ledger, and another tenant’s account yields zeros', async () => {
+      // Every figure is checked, because each comes from its own query: opening
+      // (Kas Awal + movements before the range), categories, account name, days.
+      const cashFlow = async (query: string) =>
+        readBody<{
+          accountName: string | null;
+          openingBalance: string;
+          totalInflow: string;
+          totalOutflow: string;
+          closingBalance: string;
+          days: { inflow: string; outflow: string; closingBalance: string }[];
+        }>(
+          await request(app.getHttpServer())
+            .get(`/api/v1/reports/cash-flow?${RANGE}${query}`)
+            .set('Cookie', a.cookies)
+            .expect(200),
+        );
+      const sumOf = (
+        days: { inflow: string; outflow: string }[],
+        key: 'inflow' | 'outflow',
+      ) => days.reduce((total, day) => total + Number(day[key]), 0);
+      const opening = Number(a.openingBalance) + Number(a.inflowBefore);
+      const inflow = Number(a.inflow) + Number(a.saleTotal);
+      const outflow = Number(a.expense);
+
+      const own = await cashFlow('');
+      expect(Number(own.openingBalance)).toBe(opening);
+      expect(Number(own.totalInflow)).toBe(inflow);
+      expect(Number(own.totalOutflow)).toBe(outflow);
+      expect(sumOf(own.days, 'inflow')).toBe(inflow);
+      expect(sumOf(own.days, 'outflow')).toBe(outflow);
+      expect(Number(own.days.at(-1)?.closingBalance)).toBe(
+        opening + inflow - outflow,
+      );
+
+      const ownAccount = await cashFlow(`&accountId=${a.accountId}`);
+      expect(ownAccount.accountName).toBe('Kas Utama');
+      expect(Number(ownAccount.openingBalance)).toBe(opening);
+
+      const foreign = await cashFlow(`&accountId=${b.accountId}`);
+      expect(foreign).toMatchObject({
+        accountName: null,
+        openingBalance: '0.00',
+        totalInflow: '0.00',
+        totalOutflow: '0.00',
+        closingBalance: '0.00',
+      });
+      expect(
+        foreign.days.every(
+          (day) =>
+            Number(day.inflow) === 0 &&
+            Number(day.outflow) === 0 &&
+            Number(day.closingBalance) === 0,
+        ),
+      ).toBe(true);
+    });
+
     it('income-by-payment-method counts only the caller’s accounts', async () => {
       const res = await request(app.getHttpServer())
         .get(`/api/v1/reports/income-by-payment-method?${RANGE}`)
@@ -764,6 +845,7 @@ describe('Tenant isolation (e2e)', () => {
       'reports GET top-products',
       'reports GET daily-income',
       'reports GET cash-balance',
+      'reports GET cash-flow',
     ];
 
     it('has a tenant assertion for every route on ReportsController', () => {

@@ -3,6 +3,7 @@
 import { useQueries, useQuery } from '@tanstack/react-query';
 import type {
   CashBalanceResponse,
+  CashFlowResponse,
   DailyIncomeResponse,
   IncomeByPaymentMethodResponse,
   ProductProfitResponse,
@@ -19,6 +20,13 @@ export interface ReportFilters {
   branchId?: string;
 }
 
+/** Cash flow is tenant-wide (ADR-004): an account filter, never a branch one. */
+export interface CashFlowFilters {
+  startDate: string;
+  endDate: string;
+  accountId?: string;
+}
+
 export interface TopProductsFilters extends ReportFilters {
   rankBy?: ProductRankBy;
   limit?: number;
@@ -33,6 +41,7 @@ export const REPORTS_QUERY_KEYS = {
   topProducts: (f: TopProductsFilters) =>
     ['reports', 'top-products', f] as const,
   dailyIncome: (f: ReportFilters) => ['reports', 'daily-income', f] as const,
+  cashFlow: (f: CashFlowFilters) => ['reports', 'cash-flow', f] as const,
   cashBalance: (asOfDate?: string) =>
     ['reports', 'cash-balance', asOfDate ?? 'today'] as const,
 };
@@ -154,5 +163,22 @@ export function useCashBalance(asOfDate?: string) {
           ? `/reports/cash-balance?asOfDate=${encodeURIComponent(asOfDate)}`
           : '/reports/cash-balance',
       ),
+  });
+}
+
+export function useCashFlow(filters: CashFlowFilters, enabled = true) {
+  return useQuery({
+    queryKey: REPORTS_QUERY_KEYS.cashFlow(filters),
+    queryFn: () => {
+      const params = new URLSearchParams({
+        startDate: filters.startDate,
+        endDate: filters.endDate,
+      });
+      if (filters.accountId) params.set('accountId', filters.accountId);
+      return apiFetch<CashFlowResponse>(
+        `/reports/cash-flow?${params.toString()}`,
+      );
+    },
+    enabled: enabled && isRangeReady(filters),
   });
 }

@@ -84,6 +84,7 @@ describe('getNavItems', () => {
       },
       { href: '/reports/top-products', label: '10 Produk Terlaris' },
       { href: '/reports/daily', label: 'Pendapatan Harian' },
+      { href: '/reports/cash-flow', label: 'Arus Kas' },
     ]);
     expect(items.find((item) => item.href === '/business')?.children).toEqual([
       { href: '/business', label: 'Profil Bisnis' },
@@ -204,7 +205,7 @@ describe('filterNavItems', () => {
   it('matches a top-level label case-insensitively and keeps its children', () => {
     const result = filterNavItems(owner, 'laporan');
     expect(result.map((item) => item.href)).toEqual(['/reports']);
-    expect(result[0].children).toHaveLength(5);
+    expect(result[0].children).toHaveLength(6);
   });
 
   it('surfaces a parent through a matching child, narrowed to that child', () => {

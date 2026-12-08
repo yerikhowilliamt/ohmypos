@@ -3,6 +3,7 @@ import { RoleGuard } from '../../common/guards/role.guard';
 import { Roles } from '../../common/decorators/roles.decorator';
 import {
   CashBalanceQueryDto,
+  CashFlowQueryDto,
   ReportRangeQueryDto,
   TopProductsQueryDto,
 } from './reports.dto';
@@ -51,5 +52,11 @@ export class ReportsController {
   @Roles('OWNER')
   cashBalance(@Query() query: CashBalanceQueryDto) {
     return this.reportsService.cashBalance(query);
+  }
+
+  @Get('cash-flow')
+  @Roles('OWNER')
+  cashFlow(@Query() query: CashFlowQueryDto) {
+    return this.reportsService.cashFlow(query);
   }
 }

@@ -10,6 +10,7 @@ import {
   useTopProducts,
   useDailyIncome,
   useCashBalance,
+  useCashFlow,
 } from './useReports';
 
 vi.mock('@/lib/api', () => ({
@@ -136,6 +137,26 @@ describe('useReports hooks', () => {
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
     expect(apiModule.apiFetch).toHaveBeenCalledWith(
       '/reports/cash-balance?asOfDate=2026-08-18',
+    );
+  });
+
+  it('useCashFlow sends accountId when set and never a branchId', async () => {
+    const accountId = '22222222-2222-4222-8222-222222222222';
+    const all = renderHook(() => useCashFlow(range), {
+      wrapper: createWrapper(),
+    });
+    await waitFor(() => expect(all.result.current.isSuccess).toBe(true));
+    const one = renderHook(() => useCashFlow({ ...range, accountId }), {
+      wrapper: createWrapper(),
+    });
+    await waitFor(() => expect(one.result.current.isSuccess).toBe(true));
+    expect(apiModule.apiFetch).toHaveBeenNthCalledWith(
+      1,
+      '/reports/cash-flow?startDate=2026-08-01&endDate=2026-08-18',
+    );
+    expect(apiModule.apiFetch).toHaveBeenNthCalledWith(
+      2,
+      `/reports/cash-flow?startDate=2026-08-01&endDate=2026-08-18&accountId=${accountId}`,
     );
   });
 });
