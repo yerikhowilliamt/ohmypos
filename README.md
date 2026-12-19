@@ -81,6 +81,7 @@ with `DNS_HOSTNAME_RESOLVED_PRIVATE`.
 | `pnpm --filter api prisma studio`                    | Inspect the database visually |
 | `pnpm --filter api prisma migrate dev --name <name>` | Create a new migration        |
 | `pnpm --filter api db:seed`                          | Reset to synthetic seed data  |
+| `pnpm --filter api db:seed:demo -- --yes`            | Create the demo tenant        |
 
 ## Documentation Index
 
@@ -95,6 +96,33 @@ with `DNS_HOSTNAME_RESOLVED_PRIVATE`.
 | `design.md`            | Design tokens, accessibility rules, component expectations                                                                        |
 | `AGENTS.md`            | Kasync source location, glossary, scope boundaries, contributing workflow, troubleshooting — context for AI agents and future-you |
 | `README.md` (this doc) | Architecture overview, tech stack, setup, scripts                                                                                 |
+
+## Demo Account
+
+A fictional coffee shop ("Kopi Contoh", 2 branches) for trying the app. Create it by running the demo seed with these env vars (re-running is safe, it upserts):
+
+```bash
+DEMO_TENANT_SLUG="demo-contoh" \
+DEMO_TENANT_NAME="Kopi Contoh" \
+DEMO_OWNER_NAME="Owner Contoh" \
+DEMO_OWNER_EMAIL="owner@kopicontoh.demo" \
+DEMO_OWNER_PASSWORD="Rahasia123!" \
+DEMO_STAFF_PASSWORD="Rahasia123!" \
+pnpm --filter api db:seed:demo -- --yes
+```
+
+| Role  | Email                                      | Password      | Access                          |
+| ----- | ------------------------------------------ | ------------- | ------------------------------- |
+| Owner | `owner@kopicontoh.demo`                    | `Rahasia123!` | All branches, full back-office  |
+| Admin | `admin@demo-contoh.ohmypos.demo`           | `Rahasia123!` | Master Data + Reconciliation    |
+| Kasir | `kasir.dago@demo-contoh.ohmypos.demo`      | `Rahasia123!` | Dago branch only                |
+| Kasir | `kasir.riau@demo-contoh.ohmypos.demo`      | `Rahasia123!` | Riau branch only                |
+
+Staff emails are derived from `DEMO_TENANT_SLUG` (`<role>@<slug>.ohmypos.demo`), so they change if you change the slug. Details: `apps/api/prisma/README.md`.
+
+> The live demo (https://ohmypos.vercel.app) uses these accounts. The password is public and all data is fictional, so feel free to try it. If you seed your own database, change the password first.
+>
+> The API runs on a free Render instance that sleeps when idle, so the first login after a quiet period can take about 30 seconds. Please wait, it is not broken. API status: https://ohmypos.vercel.app/api/v1/health (`"status":"ok"` means the API and database are up).
 
 ## Synthetic Data Safety
 
