@@ -262,7 +262,7 @@ export class SupplierPurchasesService {
         })) as SupplierPurchaseWithRelations;
 
         return toSupplierPurchaseResponse(created);
-      });
+      }, { maxWait: 5000, timeout: 15000 });
     } catch (error) {
       if (
         dto.idempotencyKey &&
