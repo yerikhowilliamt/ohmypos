@@ -37,6 +37,10 @@ overrides:
   effect: ^3.22.1
   '@nestjs/swagger>js-yaml': ^5.4.1
   '@istanbuljs/load-nyc-config>js-yaml': ^3.15.2
+  # GHSA-rfgr-cjwv-66j6 (ReDoS in range parsing): jsonwebtoken pulls semver 7.8.5
+  # and canvas > node-pre-gyp > make-dir pulls 6.3.1. Each major gets its own patched line.
+  'semver@>=6.0.0 <6.3.2': ^6.3.2
+  'semver@>=7.0.0 <7.8.6': ^7.8.6
 minimumReleaseAgeExclude:
   - '@turbo/darwin-64@2.10.10'
   - '@turbo/darwin-arm64@2.10.10'
